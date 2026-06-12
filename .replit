@@ -18,3 +18,20 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
+localPort = 8081
+externalPort = 80
+
+[[ports]]
+localPort = 23744
+externalPort = 3000
+
+[userenv]
+
+[userenv.shared]
+APP_BASE_URL = "https://df8e4efc-1cc7-4a4e-9f4f-5c7bd42cf4f6-00-ujlumctv2c6o.kirk.replit.dev"

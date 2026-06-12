@@ -1,22 +1,27 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Instagram Feed Widget API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: widgets
+    description: Widget management
+  - name: sources
+    description: Widget source management
+  - name: auth
+    description: Instagram OAuth
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +29,279 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /widgets:
+    get:
+      operationId: listWidgets
+      tags: [widgets]
+      summary: List all widgets
+      responses:
+        "200":
+          description: List of widgets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Widget"
+    post:
+      operationId: createWidget
+      tags: [widgets]
+      summary: Create a widget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WidgetInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+
+  /widgets/{id}:
+    get:
+      operationId: getWidget
+      tags: [widgets]
+      summary: Get a widget by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Widget
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+        "404":
+          description: Not found
+    put:
+      operationId: updateWidget
+      tags: [widgets]
+      summary: Update a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WidgetInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+    delete:
+      operationId: deleteWidget
+      tags: [widgets]
+      summary: Delete a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /widgets/{id}/config:
+    get:
+      operationId: getWidgetConfig
+      tags: [widgets]
+      summary: Get widget configuration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Widget config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WidgetConfig"
+    put:
+      operationId: updateWidgetConfig
+      tags: [widgets]
+      summary: Update widget configuration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WidgetConfig"
+      responses:
+        "200":
+          description: Updated config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WidgetConfig"
+
+  /widgets/{id}/posts:
+    get:
+      operationId: fetchWidgetPosts
+      tags: [widgets]
+      summary: Get cached posts for a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Posts list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostsResponse"
+
+  /widgets/{id}/sources:
+    get:
+      operationId: listSources
+      tags: [sources]
+      summary: List sources for a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sources list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Source"
+    post:
+      operationId: addSource
+      tags: [sources]
+      summary: Add a source to a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+
+  /widgets/{id}/sources/{sourceId}:
+    delete:
+      operationId: removeSource
+      tags: [sources]
+      summary: Remove a source from a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: sourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /widgets/{id}/account:
+    get:
+      operationId: getWidgetAccount
+      tags: [widgets]
+      summary: Get connected Instagram account for a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Connected account info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstagramAccount"
+        "404":
+          description: No account connected
+
+  /auth/instagram/{widgetId}:
+    get:
+      operationId: startInstagramAuth
+      tags: [auth]
+      summary: Start Instagram OAuth flow for a widget
+      parameters:
+        - name: widgetId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to Instagram
+
+  /auth/instagram/callback:
+    get:
+      operationId: instagramCallback
+      tags: [auth]
+      summary: Instagram OAuth callback
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: error
+          in: query
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect back to admin
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +312,262 @@ components:
       required:
         - status
 
+    Widget:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+        accountConnected:
+          type: boolean
+        accountUsername:
+          type: ["string", "null"]
+        accountProfilePic:
+          type: ["string", "null"]
+
+    WidgetInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+
+    WidgetConfig:
+      type: object
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Source"
+        filters:
+          $ref: "#/components/schemas/FiltersConfig"
+        sorting:
+          type: string
+          enum: [date, source_position]
+        layout:
+          $ref: "#/components/schemas/LayoutConfig"
+        post:
+          $ref: "#/components/schemas/PostConfig"
+        popup:
+          $ref: "#/components/schemas/PopupConfig"
+        style:
+          $ref: "#/components/schemas/StyleConfig"
+        settings:
+          $ref: "#/components/schemas/SettingsConfig"
+
+    Source:
+      type: object
+      required: [id, type, value]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [account, hashtag]
+        value:
+          type: string
+        position:
+          type: integer
+
+    SourceInput:
+      type: object
+      required: [type, value]
+      properties:
+        type:
+          type: string
+          enum: [account, hashtag]
+        value:
+          type: string
+
+    FiltersConfig:
+      type: object
+      properties:
+        showTerms:
+          type: array
+          items:
+            type: string
+        hideTerms:
+          type: array
+          items:
+            type: string
+        maxPosts:
+          type: integer
+
+    LayoutConfig:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [grid, slider]
+        columnsMode:
+          type: string
+          enum: [auto, manual]
+        columns:
+          type: integer
+        rows:
+          type: integer
+        gap:
+          type: string
+        width:
+          type: string
+        mobileBreakpoints:
+          type: array
+          items:
+            type: object
+            properties:
+              breakpoint:
+                type: integer
+              columns:
+                type: integer
+              rows:
+                type: integer
+        sliderSettings:
+          type: object
+          properties:
+            autoplay:
+              type: boolean
+            autoplayInterval:
+              type: integer
+            loop:
+              type: boolean
+            arrows:
+              type: boolean
+        feedTitle:
+          type: string
+
+    PostConfig:
+      type: object
+      properties:
+        style:
+          type: integer
+        aspectRatio:
+          type: string
+          enum: ["1:1", "4:5"]
+        elements:
+          type: object
+          properties:
+            user: { type: boolean }
+            date: { type: boolean }
+            instagramLink: { type: boolean }
+            likesCount: { type: boolean }
+            commentsCount: { type: boolean }
+            share: { type: boolean }
+            text: { type: boolean }
+        clickAction:
+          type: string
+          enum: [popup, instagram, none]
+        callToAction:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            label: { type: string }
+            url: { type: string }
+
+    PopupConfig:
+      type: object
+      properties:
+        elements:
+          type: object
+          properties:
+            user: { type: boolean }
+            followButton: { type: boolean }
+            instagramLink: { type: boolean }
+            likesCount: { type: boolean }
+            share: { type: boolean }
+            text: { type: boolean }
+            comments: { type: boolean }
+            date: { type: boolean }
+
+    StyleConfig:
+      type: object
+      properties:
+        colorScheme:
+          type: string
+        postStyle:
+          type: object
+          properties:
+            bgColor: { type: string }
+            textColor: { type: string }
+            linksColor: { type: string }
+        loadMoreButton:
+          type: object
+          properties:
+            bgColor: { type: string }
+            textColor: { type: string }
+        popup:
+          type: object
+          properties:
+            bgColor: { type: string }
+            textColor: { type: string }
+        customCss:
+          type: string
+
+    SettingsConfig:
+      type: object
+      properties:
+        language:
+          type: string
+        customJs:
+          type: string
+
+    InstagramAccount:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+        displayName:
+          type: ["string", "null"]
+        profilePicUrl:
+          type: ["string", "null"]
+        followerCount:
+          type: ["integer", "null"]
+        followingCount:
+          type: ["integer", "null"]
+        postCount:
+          type: ["integer", "null"]
+
+    InstagramPost:
+      type: object
+      required: [id, mediaType, mediaUrl, permalink, timestamp]
+      properties:
+        id:
+          type: string
+        mediaType:
+          type: string
+          enum: [IMAGE, VIDEO, CAROUSEL_ALBUM]
+        mediaUrl:
+          type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        permalink:
+          type: string
+        caption:
+          type: ["string", "null"]
+        likeCount:
+          type: ["integer", "null"]
+        commentsCount:
+          type: ["integer", "null"]
+        timestamp:
+          type: string
+        username:
+          type: ["string", "null"]
+
+    PostsResponse:
+      type: object
+      required: [posts, total]
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/InstagramPost"
+        total:
+          type: integer
+        hasMore:
+          type: boolean
+        account:
+          $ref: "#/components/schemas/InstagramAccount"

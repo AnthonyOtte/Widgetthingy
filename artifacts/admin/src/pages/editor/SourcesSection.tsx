@@ -1,0 +1,180 @@
+import { useState } from "react";
+import { useParams } from "wouter";
+import {
+  useGetWidget,
+  useGetWidgetAccount,
+  useListSources,
+  useAddSource,
+  useRemoveSource,
+  getListSourcesQueryKey,
+  getGetWidgetQueryKey,
+  getGetWidgetAccountQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Trash2, Plus, Hash, User, ExternalLink } from "lucide-react";
+
+export function SourcesSection() {
+  const { id } = useParams<{ id: string }>();
+  const qc = useQueryClient();
+  const { data: widget } = useGetWidget(id!, { query: { enabled: !!id } });
+  const { data: account } = useGetWidgetAccount(id!, { query: { enabled: !!id } });
+  const { data: sources = [] } = useListSources(id!, { query: { enabled: !!id } });
+  const addSource = useAddSource();
+  const removeSource = useRemoveSource();
+
+  const [sourceType, setSourceType] = useState<"account" | "hashtag">("account");
+  const [sourceValue, setSourceValue] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  const handleAdd = () => {
+    if (!sourceValue.trim()) return;
+    addSource.mutate(
+      { id: id!, data: { type: sourceType, value: sourceValue.trim().replace(/^[@#]/, "") } },
+      {
+        onSuccess: () => {
+          qc.invalidateQueries({ queryKey: getListSourcesQueryKey(id!) });
+          setSourceValue("");
+          setAdding(false);
+        },
+      }
+    );
+  };
+
+  const handleRemove = (sourceId: string) => {
+    removeSource.mutate(
+      { id: id!, sourceId },
+      { onSuccess: () => qc.invalidateQueries({ queryKey: getListSourcesQueryKey(id!) }) }
+    );
+  };
+
+  const authUrl = `/api/auth/instagram/${id}`;
+
+  return (
+    <div className="space-y-6">
+      {/* Instagram Account Connection */}
+      <div>
+        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Instagram Account</h3>
+        {account ? (
+          <div className="flex items-center gap-4 p-4 rounded-lg border border-border bg-card">
+            {account.profilePicUrl && (
+              <img
+                src={account.profilePicUrl}
+                alt={account.username}
+                className="w-12 h-12 rounded-full object-cover border border-border"
+              />
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-foreground">@{account.username}</div>
+              {account.displayName && <div className="text-sm text-muted-foreground">{account.displayName}</div>}
+              <div className="flex gap-4 mt-1 text-xs text-muted-foreground">
+                {account.followerCount != null && <span>{account.followerCount.toLocaleString()} followers</span>}
+                {account.postCount != null && <span>{account.postCount} posts</span>}
+              </div>
+            </div>
+            <Button variant="outline" size="sm" asChild>
+              <a href={authUrl}>Reconnect</a>
+            </Button>
+          </div>
+        ) : (
+          <div className="p-4 rounded-lg border border-dashed border-border bg-muted/30 text-center space-y-3">
+            <p className="text-sm text-muted-foreground">Connect an Instagram account to display posts</p>
+            <Button asChild>
+              <a href={authUrl}>
+                <ExternalLink className="mr-2 h-4 w-4" />
+                Connect Instagram
+              </a>
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <Separator />
+
+      {/* Sources List */}
+      <div>
+        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Content Sources</h3>
+        {sources.length === 0 ? (
+          <p className="text-sm text-muted-foreground mb-3">No sources added yet. Posts will come from the connected account feed.</p>
+        ) : (
+          <div className="space-y-2 mb-4">
+            {sources.map((source) => (
+              <div key={source.id} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card">
+                <div className="flex-shrink-0 w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center">
+                  {source.type === "account" ? (
+                    <User className="h-3.5 w-3.5 text-primary" />
+                  ) : (
+                    <Hash className="h-3.5 w-3.5 text-primary" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="font-medium text-foreground text-sm">
+                    {source.type === "account" ? "@" : "#"}{source.value}
+                  </span>
+                  <Badge variant="secondary" className="ml-2 text-xs capitalize">{source.type}</Badge>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                  onClick={() => handleRemove(source.id)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {adding ? (
+          <div className="space-y-3 p-4 rounded-lg border border-border bg-card">
+            <div className="flex gap-2">
+              {(["account", "hashtag"] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setSourceType(t)}
+                  className={`flex-1 py-2 px-3 rounded-md text-sm font-medium border transition-colors ${
+                    sourceType === t
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-background text-muted-foreground border-border hover:border-primary/50"
+                  }`}
+                >
+                  {t === "account" ? <><User className="inline h-3.5 w-3.5 mr-1" />Account</> : <><Hash className="inline h-3.5 w-3.5 mr-1" />Hashtag</>}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                  {sourceType === "account" ? "@" : "#"}
+                </span>
+                <Input
+                  className="pl-7"
+                  placeholder={sourceType === "account" ? "username" : "hashtag"}
+                  value={sourceValue}
+                  onChange={(e) => setSourceValue(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+                  autoFocus
+                />
+              </div>
+              <Button onClick={handleAdd} disabled={!sourceValue.trim() || addSource.isPending}>
+                Add
+              </Button>
+              <Button variant="outline" onClick={() => { setAdding(false); setSourceValue(""); }}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+            <Plus className="mr-2 h-4 w-4" /> Add Source
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

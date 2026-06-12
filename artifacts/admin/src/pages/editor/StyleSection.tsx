@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+interface StyleSectionProps {
+  config: any;
+  onChange: (path: string, value: any) => void;
+}
+
+const COLOR_SCHEMES = [
+  "Default", "Sky", "Dark", "Emerald", "Jeans",
+  "Leather", "Light", "Night Life", "Orange", "Red Power", "Yellow", "Custom"
+];
+
+const PALETTE = [
+  "#000000", "#1a1a1a", "#333333", "#4d4d4d", "#666666", "#808080", "#999999", "#b3b3b3",
+  "#ffffff", "#f5f5f5", "#ffe4e1", "#ffd700", "#ff8c00", "#ff4500", "#dc143c", "#ff1493",
+  "#9400d3", "#4b0082", "#0000ff", "#0000cd", "#006400", "#228b22", "#2e8b57", "#20b2aa",
+  "#00ced1", "#4682b4", "#1e90ff", "#00bfff", "#87ceeb", "#7fffd4", "#adff2f", "#ffff00",
+  "#ffa500", "#ff6347", "#ff69b4", "#da70d6", "#ee82ee", "#dda0dd", "#d8bfd8", "#c71585",
+];
+
+function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div>
+      <div className="grid grid-cols-8 gap-1.5 mb-2">
+        {PALETTE.map((color) => (
+          <button
+            key={color}
+            onClick={() => onChange(color)}
+            className={`w-7 h-7 rounded-md border-2 transition-transform hover:scale-110 ${
+              value === color ? "border-primary scale-110" : "border-transparent"
+            }`}
+            style={{ backgroundColor: color }}
+            title={color}
+          />
+        ))}
+      </div>
+      <div className="flex items-center gap-2 mt-2">
+        <input
+          type="color"
+          value={value || "#000000"}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-8 h-8 rounded cursor-pointer border border-border"
+        />
+        <span className="text-xs text-muted-foreground font-mono">{value || "#000000"}</span>
+      </div>
+    </div>
+  );
+}
+
+function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <Label className="text-sm">{label}</Label>
+        <button
+          onClick={() => setOpen(!open)}
+          className="flex items-center gap-2 px-2 py-1 rounded-md border border-border hover:border-primary/50 transition-colors"
+        >
+          <span className="w-5 h-5 rounded-sm border border-border/50" style={{ backgroundColor: value || "#fff" }} />
+          <span className="text-xs font-mono text-muted-foreground">{value || "#000000"}</span>
+        </button>
+      </div>
+      {open && (
+        <div className="mt-2 p-3 rounded-lg border border-border bg-muted/30">
+          <ColorPicker value={value || "#000000"} onChange={(v) => { onChange(v); }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function StyleSection({ config, onChange }: StyleSectionProps) {
+  const style = config?.style ?? {};
+  const [subPage, setSubPage] = useState<"main" | "postStyle" | "loadMore" | "popup" | "css">("main");
+
+  const set = (path: string, value: any) => onChange(`style.${path}`, value);
+
+  if (subPage === "postStyle") {
+    const ps = style.postStyle ?? {};
+    return (
+      <SubPageWrapper title="Post Style" onBack={() => setSubPage("main")}>
+        <div className="space-y-4">
+          <ColorRow label="Background Color" value={ps.bgColor} onChange={(v) => set("postStyle.bgColor", v)} />
+          <ColorRow label="Text Color" value={ps.textColor} onChange={(v) => set("postStyle.textColor", v)} />
+          <ColorRow label="Links Color" value={ps.linksColor} onChange={(v) => set("postStyle.linksColor", v)} />
+        </div>
+      </SubPageWrapper>
+    );
+  }
+
+  if (subPage === "loadMore") {
+    const lb = style.loadMoreButton ?? {};
+    return (
+      <SubPageWrapper title="Load More Button" onBack={() => setSubPage("main")}>
+        <div className="space-y-4">
+          <ColorRow label="Background Color" value={lb.bgColor} onChange={(v) => set("loadMoreButton.bgColor", v)} />
+          <ColorRow label="Text Color" value={lb.textColor} onChange={(v) => set("loadMoreButton.textColor", v)} />
+        </div>
+      </SubPageWrapper>
+    );
+  }
+
+  if (subPage === "popup") {
+    const pop = style.popup ?? {};
+    return (
+      <SubPageWrapper title="Popup Colors" onBack={() => setSubPage("main")}>
+        <div className="space-y-4">
+          <ColorRow label="Background Color" value={pop.bgColor} onChange={(v) => set("popup.bgColor", v)} />
+          <ColorRow label="Text Color" value={pop.textColor} onChange={(v) => set("popup.textColor", v)} />
+        </div>
+      </SubPageWrapper>
+    );
+  }
+
+  if (subPage === "css") {
+    return (
+      <SubPageWrapper title="Custom CSS" onBack={() => setSubPage("main")}>
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">
+            Add custom CSS to fine-tune the widget appearance. Use <code className="bg-muted px-1 rounded">.instawidget</code> as the root selector.
+          </p>
+          <Textarea
+            className="font-mono text-sm min-h-[200px]"
+            placeholder=".instawidget { ... }"
+            value={style.customCss ?? ""}
+            onChange={(e) => set("customCss", e.target.value)}
+          />
+        </div>
+      </SubPageWrapper>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Color Scheme */}
+      <div>
+        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Color Scheme</h3>
+        <Select value={style.colorScheme ?? "Default"} onValueChange={(v) => set("colorScheme", v)}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {COLOR_SCHEMES.map((scheme) => (
+              <SelectItem key={scheme} value={scheme}>{scheme}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <Separator />
+
+      {/* Sub-pages */}
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Fine-tune Colors</h3>
+        <SubPageLink label="Post Style" description="Background, text, links" onClick={() => setSubPage("postStyle")} />
+        <SubPageLink label="Load More Button" description="Button background and text" onClick={() => setSubPage("loadMore")} />
+        <SubPageLink label="Popup" description="Popup background and text" onClick={() => setSubPage("popup")} />
+        <SubPageLink label="Custom CSS" description={style.customCss ? "Custom styles applied" : "None"} onClick={() => setSubPage("css")} />
+      </div>
+    </div>
+  );
+}
+
+function SubPageWrapper({ title, onBack, children }: { title: string; onBack: () => void; children: React.ReactNode }) {
+  return (
+    <div className="space-y-5">
+      <button onClick={onBack} className="flex items-center gap-1.5 text-sm text-primary hover:underline font-medium">
+        ← Back to Style
+      </button>
+      <h3 className="text-base font-semibold">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+function SubPageLink({ label, description, onClick }: { label: string; description: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:border-primary/50 hover:bg-primary/5 transition-all text-left"
+    >
+      <span className="text-sm font-medium">{label}</span>
+      <span className="text-xs text-muted-foreground flex items-center gap-1">{description} <span className="text-base leading-none">›</span></span>
+    </button>
+  );
+}
