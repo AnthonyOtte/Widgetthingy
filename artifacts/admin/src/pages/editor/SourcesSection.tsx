@@ -77,14 +77,14 @@ export function SourcesSection() {
               </div>
             </div>
             <Button variant="outline" size="sm" asChild>
-              <a href={authUrl}>Reconnect</a>
+              <a href={authUrl} target="_top">Reconnect</a>
             </Button>
           </div>
         ) : (
           <div className="p-4 rounded-lg border border-dashed border-border bg-muted/30 text-center space-y-3">
             <p className="text-sm text-muted-foreground">Connect an Instagram account to display posts</p>
             <Button asChild>
-              <a href={authUrl}>
+              <a href={authUrl} target="_top">
                 <ExternalLink className="mr-2 h-4 w-4" />
                 Connect Instagram
               </a>
