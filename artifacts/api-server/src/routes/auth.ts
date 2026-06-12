@@ -14,47 +14,77 @@ function getRedirectUri() {
   return `${APP_BASE_URL}/api/auth/instagram/callback`;
 }
 
-// GET /auth/instagram/:widgetId - start OAuth
-router.get("/auth/instagram/:widgetId", async (req, res) => {
-  const { widgetId } = req.params;
-
-  const [widget] = await db
-    .select()
-    .from(widgetsTable)
-    .where(eq(widgetsTable.id, widgetId))
-    .limit(1);
-
-  if (!widget) return res.status(404).json({ error: "Widget not found" });
-
-  if (!INSTAGRAM_APP_ID) {
-    return res.status(500).json({ error: "INSTAGRAM_APP_ID not configured" });
+function getAppOrigin(): string {
+  try {
+    return APP_BASE_URL ? new URL(APP_BASE_URL).origin : "";
+  } catch {
+    return "";
   }
+}
 
-  const state = Buffer.from(JSON.stringify({ widgetId })).toString("base64url");
-
-  const params = new URLSearchParams({
-    client_id: INSTAGRAM_APP_ID,
-    redirect_uri: getRedirectUri(),
-    scope: "instagram_business_basic,instagram_business_manage_messages",
-    response_type: "code",
-    state,
+function renderAuthResult(
+  res: import("express").Response,
+  status: "success" | "error",
+  reason?: string
+) {
+  // Sanitize reason to a safe charset so it can never break out of the HTML
+  // or inline-script context (prevents reflected XSS from callback query params).
+  const safeReason = reason ? reason.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) : "";
+  const payload = JSON.stringify({
+    type: "instagram-auth",
+    status,
+    reason: safeReason || null,
   });
-
-  res.redirect(`https://api.instagram.com/oauth/authorize?${params}`);
-});
+  // targetOrigin: post only to our own app origin, never "*".
+  const targetOrigin = JSON.stringify(getAppOrigin() || "/");
+  const heading = status === "success" ? "Instagram connected" : "Connection failed";
+  const message =
+    status === "success"
+      ? "You can close this window."
+      : safeReason
+        ? `Something went wrong: ${safeReason}`
+        : "Something went wrong. Please try again.";
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${heading}</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #fafafa; color: #222; }
+  .card { text-align: center; padding: 32px; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  p { font-size: 14px; color: #666; margin: 0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>${heading}</h1>
+  <p>${message}</p>
+</div>
+<script>
+  (function () {
+    var payload = ${payload};
+    var targetOrigin = ${targetOrigin};
+    try { if (window.opener) { window.opener.postMessage(payload, targetOrigin); } } catch (e) {}
+    setTimeout(function () { window.close(); }, 800);
+  })();
+</script>
+</body>
+</html>`;
+  res.set("Content-Type", "text/html").send(html);
+}
 
 // GET /auth/instagram/callback
 router.get("/auth/instagram/callback", async (req, res) => {
   const { code, state, error } = req.query as Record<string, string>;
 
-  const adminUrl = APP_BASE_URL || "";
-
   if (error) {
-    return res.redirect(`${adminUrl}/?auth=error&reason=${encodeURIComponent(error)}`);
+    return renderAuthResult(res, "error", error);
   }
 
   if (!code || !state) {
-    return res.redirect(`${adminUrl}/?auth=error&reason=missing_params`);
+    return renderAuthResult(res, "error", "missing_params");
   }
 
   let widgetId: string;
@@ -62,7 +92,7 @@ router.get("/auth/instagram/callback", async (req, res) => {
     const decoded = JSON.parse(Buffer.from(state, "base64url").toString());
     widgetId = decoded.widgetId;
   } catch {
-    return res.redirect(`${adminUrl}/?auth=error&reason=invalid_state`);
+    return renderAuthResult(res, "error", "invalid_state");
   }
 
   try {
@@ -82,7 +112,7 @@ router.get("/auth/instagram/callback", async (req, res) => {
     if (!tokenRes.ok) {
       const body = await tokenRes.text();
       console.error("Token exchange failed:", body);
-      return res.redirect(`${adminUrl}/widgets/${widgetId}?auth=error&reason=token_exchange`);
+      return renderAuthResult(res, "error", "token_exchange");
     }
 
     const tokenData = await tokenRes.json() as { access_token: string; user_id: number };
@@ -171,11 +201,41 @@ router.get("/auth/instagram/callback", async (req, res) => {
       });
     }
 
-    res.redirect(`${adminUrl}/widgets/${widgetId}?auth=success`);
+    renderAuthResult(res, "success");
   } catch (err) {
     console.error("Auth callback error:", err);
-    res.redirect(`${adminUrl}/widgets/${widgetId}?auth=error&reason=server_error`);
+    renderAuthResult(res, "error", "server_error");
   }
+});
+
+// GET /auth/instagram/:widgetId - start OAuth
+// Registered after /callback so "callback" is not matched as a widgetId.
+router.get("/auth/instagram/:widgetId", async (req, res) => {
+  const { widgetId } = req.params;
+
+  const [widget] = await db
+    .select()
+    .from(widgetsTable)
+    .where(eq(widgetsTable.id, widgetId))
+    .limit(1);
+
+  if (!widget) return res.status(404).json({ error: "Widget not found" });
+
+  if (!INSTAGRAM_APP_ID) {
+    return res.status(500).json({ error: "INSTAGRAM_APP_ID not configured" });
+  }
+
+  const state = Buffer.from(JSON.stringify({ widgetId })).toString("base64url");
+
+  const params = new URLSearchParams({
+    client_id: INSTAGRAM_APP_ID,
+    redirect_uri: getRedirectUri(),
+    scope: "instagram_business_basic,instagram_business_manage_messages",
+    response_type: "code",
+    state,
+  });
+
+  res.redirect(`https://api.instagram.com/oauth/authorize?${params}`);
 });
 
 export default router;

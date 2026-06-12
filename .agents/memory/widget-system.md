@@ -16,6 +16,14 @@ description: Key decisions and quirks for the self-hosted Instagram feed widget 
 - State is base64url-encoded JSON `{ widgetId }` passed through OAuth state param
 - Exchanges short-lived token for long-lived token via `ig_exchange_token`
 
+### OAuth must use a popup, not in-iframe navigation
+The admin runs inside Replit's preview iframe. Navigating the iframe (or an `<a href>`, even with `target="_top"`) to an OAuth provider fails: providers send `X-Frame-Options`/CSP that block framing, and Replit's iframe sandbox blocks top-navigation so `target="_top"` silently does nothing.
+**Fix:** open OAuth with `window.open(authUrl, ...)` (sandbox allows `allow-popups`). The callback renders an HTML page that `postMessage`s the result to `window.opener` then self-closes; parent also polls `popup.closed` as a fallback to refresh data.
+**Security:** sanitize any reflected query value (e.g. `error`) before putting it in the callback HTML/inline script — it's reflected XSS otherwise. Post with an explicit `targetOrigin` (app origin), and on the parent validate `event.origin` and `event.source`.
+
+### Route ordering: static paths before param paths
+`/auth/instagram/callback` MUST be registered before `/auth/instagram/:widgetId`, or Express matches "callback" as a `:widgetId` value. General rule: register specific/static routes before parameterized ones sharing the same prefix.
+
 ## Widget bundle
 - Built by `cd artifacts/widget && pnpm run build`
 - Output at `artifacts/widget/dist/widget.js` — also copied to `artifacts/api-server/widget-bundle/widget.js`

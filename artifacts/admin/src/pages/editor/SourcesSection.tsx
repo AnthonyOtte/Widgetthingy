@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import {
   useGetWidget,
@@ -53,6 +53,65 @@ export function SourcesSection() {
   };
 
   const authUrl = `/api/auth/instagram/${id}`;
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const refreshAccount = () => {
+    qc.invalidateQueries({ queryKey: getGetWidgetAccountQueryKey(id!) });
+    qc.invalidateQueries({ queryKey: getGetWidgetQueryKey(id!) });
+  };
+
+  const [popupRef, setPopupRef] = useState<Window | null>(null);
+
+  const handleConnect = () => {
+    setAuthError(null);
+    const w = 600;
+    const h = 700;
+    const left = window.screenX + (window.outerWidth - w) / 2;
+    const top = window.screenY + (window.outerHeight - h) / 2;
+    const popup = window.open(
+      authUrl,
+      "instagram_auth",
+      `width=${w},height=${h},left=${left},top=${top}`
+    );
+
+    if (!popup) {
+      setAuthError("Popup was blocked. Please allow popups for this site and try again.");
+      return;
+    }
+
+    setPopupRef(popup);
+
+    const poll = setInterval(() => {
+      if (popup.closed) {
+        clearInterval(poll);
+        setPopupRef(null);
+        refreshAccount();
+      }
+    }, 500);
+  };
+
+  useEffect(() => {
+    const handler = (event: MessageEvent) => {
+      // Only trust messages from our own origin and from the popup we opened.
+      if (event.origin !== window.location.origin) return;
+      if (popupRef && event.source !== popupRef) return;
+      const data = event.data;
+      if (!data || typeof data !== "object" || data.type !== "instagram-auth") return;
+      if (data.status === "success") {
+        setAuthError(null);
+        refreshAccount();
+      } else if (data.status === "error") {
+        setAuthError(
+          typeof data.reason === "string" && data.reason
+            ? `Connection failed: ${data.reason}`
+            : "Connection failed."
+        );
+      }
+    };
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, popupRef]);
 
   return (
     <div className="space-y-6">
@@ -76,20 +135,21 @@ export function SourcesSection() {
                 {account.postCount != null && <span>{account.postCount} posts</span>}
               </div>
             </div>
-            <Button variant="outline" size="sm" asChild>
-              <a href={authUrl} target="_top">Reconnect</a>
+            <Button variant="outline" size="sm" onClick={handleConnect}>
+              Reconnect
             </Button>
           </div>
         ) : (
           <div className="p-4 rounded-lg border border-dashed border-border bg-muted/30 text-center space-y-3">
             <p className="text-sm text-muted-foreground">Connect an Instagram account to display posts</p>
-            <Button asChild>
-              <a href={authUrl} target="_top">
-                <ExternalLink className="mr-2 h-4 w-4" />
-                Connect Instagram
-              </a>
+            <Button onClick={handleConnect}>
+              <ExternalLink className="mr-2 h-4 w-4" />
+              Connect Instagram
             </Button>
           </div>
+        )}
+        {authError && (
+          <p className="mt-2 text-sm text-destructive">{authError}</p>
         )}
       </div>
 
