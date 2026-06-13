@@ -9,10 +9,10 @@ const router = Router();
 // relying on these documents (and before submitting the Privacy Policy URL to
 // Meta App Review).
 // ---------------------------------------------------------------------------
-const COMPANY_NAME = process.env.LEGAL_COMPANY_NAME ?? "[Your Company / Legal Entity Name]";
+const COMPANY_NAME = process.env.LEGAL_COMPANY_NAME ?? "FGX Studios (Pty) Ltd";
 const SERVICE_NAME = process.env.LEGAL_SERVICE_NAME ?? "Instagram Feed Widget";
-const CONTACT_EMAIL = process.env.LEGAL_CONTACT_EMAIL ?? "[your-contact@example.com]";
-const GOVERNING_LAW = process.env.LEGAL_GOVERNING_LAW ?? "[Your Country / State]";
+const CONTACT_EMAIL = process.env.LEGAL_CONTACT_EMAIL ?? "anthony@fgx.co.za";
+const GOVERNING_LAW = process.env.LEGAL_GOVERNING_LAW ?? "South Africa";
 const LAST_UPDATED = "13 June 2026";
 
 function escapeHtml(input: string): string {
