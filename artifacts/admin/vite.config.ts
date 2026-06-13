@@ -2,7 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { createReadStream, existsSync } from "node:fs";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
+
+const LEGAL_PAGES = ["/privacy", "/terms", "/datadeletion"];
 
 const rawPort = process.env.PORT;
 
@@ -29,6 +32,27 @@ if (!basePath) {
 export default defineConfig({
   base: basePath,
   plugins: [
+    // Serve static legal pages in dev before the SPA catch-all intercepts them
+    {
+      name: "legal-pages-dev",
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const urlPath = (req.url ?? "").split("?")[0];
+          if (LEGAL_PAGES.includes(urlPath)) {
+            const filePath = path.resolve(
+              import.meta.dirname,
+              `public${urlPath}/index.html`,
+            );
+            if (existsSync(filePath)) {
+              res.setHeader("Content-Type", "text/html; charset=utf-8");
+              createReadStream(filePath).pipe(res as NodeJS.WritableStream);
+              return;
+            }
+          }
+          next();
+        });
+      },
+    },
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
