@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "postgresql-16"]
 
 [deployment]
 router = "application"
@@ -35,3 +35,6 @@ externalPort = 3000
 
 [userenv.shared]
 APP_BASE_URL = "https://df8e4efc-1cc7-4a4e-9f4f-5c7bd42cf4f6-00-ujlumctv2c6o.kirk.replit.dev"
+
+[nix]
+channel = "stable-25_05"
