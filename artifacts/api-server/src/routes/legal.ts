@@ -121,6 +121,7 @@ function page(title: string, bodyHtml: string): string {
     <div class="pill-links">
       <a href="/api/privacy">Privacy Policy</a>
       <a href="/api/terms">Terms &amp; Conditions</a>
+      <a href="/api/datadeletion">Data Deletion</a>
     </div>
   </div>
 </footer>
@@ -326,6 +327,58 @@ const termsBody = `
 <p>${C}<br/>Email: <a href="mailto:${EMAIL}">${EMAIL}</a></p>
 `;
 
+// ---------------------------------------------------------------------------
+// Data Deletion Instructions (required for Meta App Review)
+// ---------------------------------------------------------------------------
+const dataDeletionBody = `
+<p class="lead">${C} ("we", "us", or "our") respects your right to control your data. This page explains how to delete the data associated with your use of ${S} (the "Service") and the Instagram account you connected through it.</p>
+
+<div class="note">If you connected an Instagram account to ${S} and want your data removed, follow any of the methods below. All methods result in deletion of the access token and cached Instagram content we hold for you.</div>
+
+<h2 id="what-we-store">What data we hold</h2>
+<p>When you connect an Instagram account, we store:</p>
+<ul>
+  <li>The OAuth access token Meta issues so we can retrieve content on your behalf.</li>
+  <li>Your Instagram account ID, username, and account type.</li>
+  <li>A cached copy of the media (images, videos, captions, permalinks, timestamps, and aggregate like/comment counts) shown by your widgets.</li>
+  <li>The widget configuration you created (names, layout settings, and the accounts/hashtags chosen as sources).</li>
+</ul>
+<p>For more detail, see our <a href="/api/privacy">Privacy Policy</a>.</p>
+
+<h2 id="how-to-delete">How to delete your data</h2>
+
+<h3>Method 1 — Delete it yourself in the dashboard</h3>
+<ol>
+  <li>Sign in to your ${S} dashboard.</li>
+  <li>Open the widget connected to your Instagram account.</li>
+  <li>Disconnect the Instagram account, or delete the widget entirely.</li>
+</ol>
+<p>Disconnecting removes the stored access token and the cached Instagram content for that widget. Deleting the widget removes its configuration as well. This takes effect immediately.</p>
+
+<h3>Method 2 — Revoke access from Instagram / Facebook</h3>
+<ol>
+  <li>Open Instagram or Facebook settings.</li>
+  <li>Go to <strong>Settings &amp; privacy &rarr; Apps and websites</strong> (on Facebook) or <strong>Settings &rarr; Website permissions &rarr; Apps and websites</strong> (on Instagram).</li>
+  <li>Find <strong>${S}</strong> in the list and select <strong>Remove</strong>.</li>
+</ol>
+<p>Revoking access immediately invalidates our access token so we can no longer retrieve any data from your account. Any data already cached will be deleted on our next cleanup cycle, or sooner on request (see Method 3).</p>
+
+<h3>Method 3 — Send us a deletion request</h3>
+<p>Email us and we will delete the personal data we hold about you:</p>
+<ul>
+  <li><strong>Email:</strong> <a href="mailto:${EMAIL}?subject=Data%20Deletion%20Request">${EMAIL}</a></li>
+  <li><strong>Subject line:</strong> <em>Data Deletion Request</em></li>
+  <li><strong>Please include:</strong> the Instagram username (or account ID) you connected, so we can locate and verify your data.</li>
+</ul>
+
+<h2 id="timeline">Confirmation &amp; timeline</h2>
+<p>We process deletion requests promptly. Requests made by email are completed within <strong>30 days</strong>, and we will confirm by reply once your data has been deleted. Data you remove yourself through the dashboard or by revoking access is deleted immediately or during our next scheduled cleanup. We may retain a limited amount of information where required by law, after which it is securely deleted.</p>
+
+<h2 id="contact">Contact</h2>
+<p>For any questions about deleting your data, contact:</p>
+<p>${C}<br/>Email: <a href="mailto:${EMAIL}">${EMAIL}</a></p>
+`;
+
 router.get("/privacy", (_req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.send(page("Privacy Policy", privacyBody));
@@ -334,6 +387,11 @@ router.get("/privacy", (_req, res) => {
 router.get("/terms", (_req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.send(page("Terms & Conditions", termsBody));
+});
+
+router.get("/datadeletion", (_req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.send(page("Data Deletion Instructions", dataDeletionBody));
 });
 
 export default router;
