@@ -24,6 +24,18 @@ The admin runs inside Replit's preview iframe. Navigating the iframe (or an `<a 
 ### Route ordering: static paths before param paths
 `/auth/instagram/callback` MUST be registered before `/auth/instagram/:widgetId`, or Express matches "callback" as a `:widgetId` value. General rule: register specific/static routes before parameterized ones sharing the same prefix.
 
+## Post fetching (account + hashtag)
+`refreshPostsIfNeeded` reads the widget's sources and fetches per type:
+- **account** source (or no sources at all → default): connected account's own media via `graph.instagram.com/me/media`.
+- **hashtag** source: two-step Hashtag Search on `graph.facebook.com` — `ig_hashtag_search?user_id&q` to resolve the tag ID, then `/{hashtagId}/recent_media`. Uses the connected account's `userId` + `accessToken`.
+
+**Hard constraint:** hashtag fetch needs an IG Business/Creator account AND Meta app review for `instagram_basic`+`instagram_manage_insights`. The current OAuth scope (`instagram_business_basic`, Instagram Login product via `graph.instagram.com`) does NOT grant hashtag access — so hashtag fetch returns auth errors until proper permissions are approved. Hashtag media also has no `username` field and is rate-limited to 30 unique tags / user / rolling 7 days.
+
+**Cache correctness rules (don't regress):**
+- Fetch helpers return `{ok, posts}` so empty-success is distinct from failure. Conflating them (returning `[]` for both) means a legitimately-empty hashtag never clears stale posts.
+- Replace the cache only when ≥1 source succeeded — empty-success IS authoritative and clears it; total failure preserves the old feed.
+- On total failure set `updatedAt = now − 55min` (≈5-min retry backoff) instead of `now`, else a transient outage blanks the feed for the full 1-hour throttle window.
+
 ## Widget bundle
 - Built by `cd artifacts/widget && pnpm run build`
 - Output at `artifacts/widget/dist/widget.js` — also copied to `artifacts/api-server/widget-bundle/widget.js`

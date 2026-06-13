@@ -3,10 +3,26 @@ import { db } from "@workspace/db";
 import {
   instagramPostsTable,
   instagramAccountsTable,
+  sourcesTable,
   widgetsTable,
 } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { nanoid } from "nanoid";
+
+const GRAPH_VERSION = "v21.0";
+
+type RawPost = {
+  id: string;
+  media_type: "IMAGE" | "VIDEO" | "CAROUSEL_ALBUM";
+  media_url?: string;
+  thumbnail_url?: string;
+  permalink: string;
+  caption?: string;
+  like_count?: number;
+  comments_count?: number;
+  timestamp: string;
+  username?: string;
+};
 
 const router = Router();
 
@@ -68,26 +84,122 @@ router.get("/widgets/:id/posts", async (req, res) => {
   });
 });
 
-async function refreshPostsIfNeeded(widgetId: string, acct: { accessToken: string; username: string; updatedAt: Date }) {
+// A fetch result distinguishes a successful call (even with zero posts) from a
+// failure, so we never confuse "this source legitimately has no media" with
+// "the API call errored". Only failures should preserve a stale cache.
+type FetchResult = { ok: boolean; posts: RawPost[] };
+
+const FAIL: FetchResult = { ok: false, posts: [] };
+
+// Fetch the connected account's own media (Instagram Login product).
+async function fetchAccountMedia(accessToken: string): Promise<FetchResult> {
+  try {
+    const response = await fetch(
+      `https://graph.instagram.com/me/media?fields=id,media_type,media_url,thumbnail_url,permalink,caption,like_count,comments_count,timestamp,username&access_token=${accessToken}&limit=50`
+    );
+    if (!response.ok) return FAIL;
+    const data = (await response.json()) as { data?: RawPost[] };
+    return { ok: true, posts: data.data ?? [] };
+  } catch {
+    return FAIL;
+  }
+}
+
+// Fetch recent media for a hashtag via the Hashtag Search API.
+// Two steps: resolve the hashtag name to an ID, then read its recent_media edge.
+// Requires a connected IG Business/Creator account and approved permissions.
+async function fetchHashtagMedia(
+  userId: string,
+  accessToken: string,
+  hashtag: string
+): Promise<FetchResult> {
+  const tag = hashtag.replace(/^#/, "").trim();
+  if (!tag) return { ok: true, posts: [] };
+  try {
+    const searchUrl = `https://graph.facebook.com/${GRAPH_VERSION}/ig_hashtag_search?user_id=${encodeURIComponent(
+      userId
+    )}&q=${encodeURIComponent(tag)}&access_token=${accessToken}`;
+    const searchRes = await fetch(searchUrl);
+    if (!searchRes.ok) return FAIL;
+    const searchData = (await searchRes.json()) as { data?: { id: string }[] };
+    const hashtagId = searchData.data?.[0]?.id;
+    // No matching hashtag is a valid, empty result — not a failure.
+    if (!hashtagId) return { ok: true, posts: [] };
+
+    const mediaUrl = `https://graph.facebook.com/${GRAPH_VERSION}/${hashtagId}/recent_media?user_id=${encodeURIComponent(
+      userId
+    )}&fields=id,media_type,media_url,thumbnail_url,permalink,caption,comments_count,like_count,timestamp&access_token=${accessToken}&limit=50`;
+    const mediaRes = await fetch(mediaUrl);
+    if (!mediaRes.ok) return FAIL;
+    const mediaData = (await mediaRes.json()) as { data?: RawPost[] };
+    return { ok: true, posts: mediaData.data ?? [] };
+  } catch {
+    return FAIL;
+  }
+}
+
+async function refreshPostsIfNeeded(
+  widgetId: string,
+  acct: { accessToken: string; userId: string; username: string; updatedAt: Date }
+) {
   // Refresh if cache is older than 1 hour
   const staleThreshold = new Date(Date.now() - 60 * 60 * 1000);
   if (acct.updatedAt > staleThreshold) return;
 
   try {
-    const response = await fetch(
-      `https://graph.instagram.com/me/media?fields=id,media_type,media_url,thumbnail_url,permalink,caption,like_count,comments_count,timestamp,username&access_token=${acct.accessToken}&limit=50`
-    );
-    if (!response.ok) return;
-    const data = await response.json() as { data?: any[] };
-    if (!data.data) return;
+    const sources = await db
+      .select()
+      .from(sourcesTable)
+      .where(eq(sourcesTable.widgetId, widgetId));
 
-    // Clear old cached posts
+    const hashtagSources = sources.filter((s) => s.type === "hashtag");
+    const accountSources = sources.filter((s) => s.type === "account");
+
+    const results: FetchResult[] = [];
+
+    // Pull the connected account's own media if there is an explicit account
+    // source, or if no sources are configured at all (default behavior).
+    if (accountSources.length > 0 || sources.length === 0) {
+      results.push(await fetchAccountMedia(acct.accessToken));
+    }
+
+    // Pull recent media for each configured hashtag.
+    for (const hs of hashtagSources) {
+      results.push(await fetchHashtagMedia(acct.userId, acct.accessToken, hs.value));
+    }
+
+    const anySuccess = results.some((r) => r.ok);
+
+    // If every upstream call failed, leave the cached feed untouched and retry
+    // soon (don't burn the full 1-hour window on a transient outage).
+    if (!anySuccess) {
+      await db
+        .update(instagramAccountsTable)
+        .set({ updatedAt: new Date(Date.now() - 55 * 60 * 1000) })
+        .where(eq(instagramAccountsTable.widgetId, widgetId));
+      return;
+    }
+
+    // Dedupe by Instagram media id, and drop posts with no displayable media.
+    const seen = new Set<string>();
+    const unique: RawPost[] = [];
+    for (const r of results) {
+      if (!r.ok) continue;
+      for (const post of r.posts) {
+        if (!post?.id || seen.has(post.id)) continue;
+        if (!post.media_url && !post.thumbnail_url) continue;
+        seen.add(post.id);
+        unique.push(post);
+      }
+    }
+
+    // At least one source succeeded, so the new set is authoritative — replace
+    // the cache even when it's empty (e.g. a hashtag with no recent media).
     await db
       .delete(instagramPostsTable)
       .where(eq(instagramPostsTable.widgetId, widgetId));
 
-    // Insert fresh posts
-    for (const post of data.data) {
+    for (const post of unique) {
       await db
         .insert(instagramPostsTable)
         .values({
@@ -95,7 +207,7 @@ async function refreshPostsIfNeeded(widgetId: string, acct: { accessToken: strin
           widgetId,
           instagramId: post.id,
           mediaType: post.media_type,
-          mediaUrl: post.media_url || "",
+          mediaUrl: post.media_url || post.thumbnail_url || "",
           thumbnailUrl: post.thumbnail_url ?? null,
           permalink: post.permalink,
           caption: post.caption ?? null,
@@ -107,7 +219,7 @@ async function refreshPostsIfNeeded(widgetId: string, acct: { accessToken: strin
         .onConflictDoNothing();
     }
 
-    // Update account updatedAt
+    // Successful refresh — throttle the next one to the full 1-hour window.
     await db
       .update(instagramAccountsTable)
       .set({ updatedAt: new Date() })
