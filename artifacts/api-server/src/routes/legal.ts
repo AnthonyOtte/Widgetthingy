@@ -119,9 +119,9 @@ function page(title: string, bodyHtml: string): string {
   <div class="wrap">
     <div>&copy; ${new Date().getFullYear()} ${escapeHtml(COMPANY_NAME)}. All rights reserved.</div>
     <div class="pill-links">
-      <a href="/api/privacy">Privacy Policy</a>
-      <a href="/api/terms">Terms &amp; Conditions</a>
-      <a href="/api/datadeletion">Data Deletion</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms &amp; Conditions</a>
+      <a href="/datadeletion">Data Deletion</a>
     </div>
   </div>
 </footer>
@@ -249,7 +249,7 @@ const privacyBody = `
 const termsBody = `
 <p class="lead">These Terms &amp; Conditions ("Terms") govern your access to and use of ${S} (the "Service") provided by ${C} ("we", "us", or "our"). Please read them carefully.</p>
 
-<div class="note">By accessing or using the Service, you agree to be bound by these Terms and by our <a href="/api/privacy">Privacy Policy</a>. If you do not agree, do not use the Service.</div>
+<div class="note">By accessing or using the Service, you agree to be bound by these Terms and by our <a href="/privacy">Privacy Policy</a>. If you do not agree, do not use the Service.</div>
 
 <nav class="toc">
   <strong>Contents</strong>
@@ -343,7 +343,7 @@ const dataDeletionBody = `
   <li>A cached copy of the media (images, videos, captions, permalinks, timestamps, and aggregate like/comment counts) shown by your widgets.</li>
   <li>The widget configuration you created (names, layout settings, and the accounts/hashtags chosen as sources).</li>
 </ul>
-<p>For more detail, see our <a href="/api/privacy">Privacy Policy</a>.</p>
+<p>For more detail, see our <a href="/privacy">Privacy Policy</a>.</p>
 
 <h2 id="how-to-delete">How to delete your data</h2>
 
