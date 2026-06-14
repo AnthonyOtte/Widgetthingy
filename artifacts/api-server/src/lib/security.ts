@@ -73,13 +73,26 @@ export function isValidSession(token: string | undefined | null): boolean {
   return true;
 }
 
-// `secure` is gated on production so the cookie still works over the plain-HTTP
-// dev proxy; SameSite=Lax keeps it off cross-site sub-requests (CSRF) while
-// still riding top-level navigations such as the OAuth popup.
+// Mark the cookie Secure whenever the app is actually served over HTTPS (the
+// Replit dev domain is HTTPS even though NODE_ENV is "development"), so the
+// admin session is never transmitted in clear text. Plain-HTTP localhost is the
+// only case left non-Secure, so local curl/testing still works.
+// SameSite=Lax keeps the cookie off cross-site sub-requests (CSRF) while still
+// riding top-level navigations such as the OAuth popup.
+function isHttpsDeployment(): boolean {
+  if (process.env.NODE_ENV === "production") return true;
+  try {
+    const u = new URL(process.env.APP_BASE_URL ?? "");
+    return u.protocol === "https:" && u.hostname !== "localhost";
+  } catch {
+    return false;
+  }
+}
+
 function cookieOptions() {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsDeployment(),
     sameSite: "lax" as const,
     path: "/",
   };

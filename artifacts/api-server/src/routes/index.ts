@@ -67,6 +67,23 @@ router.use((req: Request, res, next) => {
   return adminCors(req, res, next);
 });
 
+// CSRF defense-in-depth: CORS only stops a browser from *reading* a cross-origin
+// response — the request still executes server-side. For state-changing methods
+// we therefore reject any request whose Origin is present but not allowlisted,
+// before it can reach a handler. Requests with no Origin (curl, server-to-server)
+// are allowed through; the session cookie + requireAdmin remain the access gate.
+// This closes the gap where a same-site sibling (e.g. another tenant on a shared
+// domain) could ride a SameSite=Lax cookie into a mutation.
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+router.use((req: Request, res, next) => {
+  if (!UNSAFE_METHODS.has(req.method)) return next();
+  const origin = req.headers.origin;
+  if (origin && !ADMIN_ALLOWLIST.has(origin)) {
+    return res.status(403).json({ error: "Cross-origin request blocked" });
+  }
+  return next();
+});
+
 // --- Public routes (no authentication) ---
 router.use(healthRouter); // GET /healthz
 router.use(feedRouter); // GET /widgets/:id/feed (public embed data)

@@ -44,8 +44,11 @@ app.use(
 // configured per-route inside the /api router (see ./routes), not globally,
 // so public embed endpoints stay open while management routes are restricted.
 app.use(cookieParser());
+// JSON only: the admin client sends JSON, and the OAuth callback reads query
+// params. We deliberately do NOT parse urlencoded bodies so a cross-site HTML
+// form (a "simple request" that skips CORS preflight) cannot reach a mutation
+// handler with a usable body.
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
 app.use("/", legalRouter);
