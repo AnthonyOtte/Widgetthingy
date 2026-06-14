@@ -1,2 +1,3 @@
 - [Widget system architecture](widget-system.md) — single Meta App OAuth, three components: API server (8080), admin React app, IIFE widget bundle
 - [OpenAPI codegen naming rules](openapi-codegen.md) — query params on GET ops cause TS2308; rename operationId to avoid collision with generated Params types
+- [Facebook OG scraping 403](facebook-og-scraping.md) — if origin+Cloudflare both 200 but FB debugger says 403, it's FB's stale URL error cache, not infra; CF token is Transform-Rules-only
