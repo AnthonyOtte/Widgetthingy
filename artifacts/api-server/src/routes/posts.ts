@@ -26,32 +26,25 @@ type RawPost = {
 
 const router = Router();
 
-// GET /widgets/:id/posts
-router.get("/widgets/:id/posts", async (req, res) => {
-  // Check widget exists
-  const [widget] = await db
-    .select()
-    .from(widgetsTable)
-    .where(eq(widgetsTable.id, req.params.id))
-    .limit(1);
-
-  if (!widget) return res.status(404).json({ error: "Widget not found" });
-
+// Build the Instagram feed payload for a widget: refresh from Instagram if the
+// cache is stale, then return the cached posts + account summary. Shared by the
+// /posts route and the unified /feed route.
+export async function buildPostsPayload(widgetId: string) {
   const [acct] = await db
     .select()
     .from(instagramAccountsTable)
-    .where(eq(instagramAccountsTable.widgetId, req.params.id))
+    .where(eq(instagramAccountsTable.widgetId, widgetId))
     .limit(1);
 
   // Try to refresh posts from Instagram if account is connected
   if (acct) {
-    await refreshPostsIfNeeded(req.params.id, acct);
+    await refreshPostsIfNeeded(widgetId, acct);
   }
 
   const posts = await db
     .select()
     .from(instagramPostsTable)
-    .where(eq(instagramPostsTable.widgetId, req.params.id))
+    .where(eq(instagramPostsTable.widgetId, widgetId))
     .orderBy(desc(instagramPostsTable.timestamp));
 
   const account = acct
@@ -65,7 +58,7 @@ router.get("/widgets/:id/posts", async (req, res) => {
       }
     : undefined;
 
-  res.json({
+  return {
     posts: posts.map((p) => ({
       id: p.instagramId,
       mediaType: p.mediaType,
@@ -81,7 +74,21 @@ router.get("/widgets/:id/posts", async (req, res) => {
     total: posts.length,
     hasMore: false,
     account,
-  });
+  };
+}
+
+// GET /widgets/:id/posts
+router.get("/widgets/:id/posts", async (req, res) => {
+  // Check widget exists
+  const [widget] = await db
+    .select()
+    .from(widgetsTable)
+    .where(eq(widgetsTable.id, req.params.id))
+    .limit(1);
+
+  if (!widget) return res.status(404).json({ error: "Widget not found" });
+
+  return res.json(await buildPostsPayload(widget.id));
 });
 
 // A fetch result distinguishes a successful call (even with zero posts) from a

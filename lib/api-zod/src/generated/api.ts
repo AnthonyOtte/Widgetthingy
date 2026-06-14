@@ -22,10 +22,15 @@ export const HealthCheckResponse = zod.object({
 export const ListWidgetsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "type": zod.enum(['instagram', 'google_reviews']).optional(),
   "createdAt": zod.string(),
   "accountConnected": zod.boolean().optional(),
   "accountUsername": zod.string().nullish(),
-  "accountProfilePic": zod.string().nullish()
+  "accountProfilePic": zod.string().nullish(),
+  "placeConnected": zod.boolean().optional(),
+  "placeName": zod.string().nullish(),
+  "placeRating": zod.number().nullish(),
+  "placeReviewCount": zod.number().nullish()
 })
 export const ListWidgetsResponse = zod.array(ListWidgetsResponseItem)
 
@@ -34,7 +39,8 @@ export const ListWidgetsResponse = zod.array(ListWidgetsResponseItem)
  * @summary Create a widget
  */
 export const CreateWidgetBody = zod.object({
-  "name": zod.string()
+  "name": zod.string(),
+  "type": zod.enum(['instagram', 'google_reviews']).optional()
 })
 
 
@@ -48,10 +54,15 @@ export const GetWidgetParams = zod.object({
 export const GetWidgetResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "type": zod.enum(['instagram', 'google_reviews']).optional(),
   "createdAt": zod.string(),
   "accountConnected": zod.boolean().optional(),
   "accountUsername": zod.string().nullish(),
-  "accountProfilePic": zod.string().nullish()
+  "accountProfilePic": zod.string().nullish(),
+  "placeConnected": zod.boolean().optional(),
+  "placeName": zod.string().nullish(),
+  "placeRating": zod.number().nullish(),
+  "placeReviewCount": zod.number().nullish()
 })
 
 
@@ -63,16 +74,22 @@ export const UpdateWidgetParams = zod.object({
 })
 
 export const UpdateWidgetBody = zod.object({
-  "name": zod.string()
+  "name": zod.string(),
+  "type": zod.enum(['instagram', 'google_reviews']).optional()
 })
 
 export const UpdateWidgetResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "type": zod.enum(['instagram', 'google_reviews']).optional(),
   "createdAt": zod.string(),
   "accountConnected": zod.boolean().optional(),
   "accountUsername": zod.string().nullish(),
-  "accountProfilePic": zod.string().nullish()
+  "accountProfilePic": zod.string().nullish(),
+  "placeConnected": zod.boolean().optional(),
+  "placeName": zod.string().nullish(),
+  "placeRating": zod.number().nullish(),
+  "placeReviewCount": zod.number().nullish()
 })
 
 
@@ -175,6 +192,56 @@ export const GetWidgetConfigResponse = zod.object({
   "settings": zod.object({
   "language": zod.string().optional(),
   "customJs": zod.string().optional()
+}).optional(),
+  "google": zod.object({
+  "layout": zod.object({
+  "type": zod.enum(['grid', 'list', 'carousel', 'badge']).optional(),
+  "columns": zod.number().optional(),
+  "gap": zod.string().optional(),
+  "width": zod.string().optional(),
+  "maxReviews": zod.number().optional(),
+  "sliderSettings": zod.object({
+  "autoplay": zod.boolean().optional(),
+  "autoplayInterval": zod.number().optional(),
+  "loop": zod.boolean().optional(),
+  "arrows": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showOverallRating": zod.boolean().optional(),
+  "showReviewCount": zod.boolean().optional(),
+  "showWriteReview": zod.boolean().optional(),
+  "showViewOnGoogle": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
+  "card": zod.object({
+  "elements": zod.object({
+  "authorPhoto": zod.boolean().optional(),
+  "authorName": zod.boolean().optional(),
+  "stars": zod.boolean().optional(),
+  "date": zod.boolean().optional(),
+  "reviewText": zod.boolean().optional(),
+  "googleLogo": zod.boolean().optional()
+}).optional(),
+  "textMaxLength": zod.number().optional(),
+  "border": zod.boolean().optional()
+}).optional(),
+  "filters": zod.object({
+  "minRating": zod.number().optional()
+}).optional(),
+  "sorting": zod.enum(['relevant', 'newest', 'highest', 'lowest']).optional(),
+  "style": zod.object({
+  "colorScheme": zod.enum(['light', 'dark']).optional(),
+  "bgColor": zod.string().optional(),
+  "textColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "starColor": zod.string().optional(),
+  "customCss": zod.string().optional()
+}).optional(),
+  "settings": zod.object({
+  "language": zod.string().optional()
+}).optional()
 }).optional()
 })
 
@@ -270,6 +337,56 @@ export const UpdateWidgetConfigBody = zod.object({
   "settings": zod.object({
   "language": zod.string().optional(),
   "customJs": zod.string().optional()
+}).optional(),
+  "google": zod.object({
+  "layout": zod.object({
+  "type": zod.enum(['grid', 'list', 'carousel', 'badge']).optional(),
+  "columns": zod.number().optional(),
+  "gap": zod.string().optional(),
+  "width": zod.string().optional(),
+  "maxReviews": zod.number().optional(),
+  "sliderSettings": zod.object({
+  "autoplay": zod.boolean().optional(),
+  "autoplayInterval": zod.number().optional(),
+  "loop": zod.boolean().optional(),
+  "arrows": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showOverallRating": zod.boolean().optional(),
+  "showReviewCount": zod.boolean().optional(),
+  "showWriteReview": zod.boolean().optional(),
+  "showViewOnGoogle": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
+  "card": zod.object({
+  "elements": zod.object({
+  "authorPhoto": zod.boolean().optional(),
+  "authorName": zod.boolean().optional(),
+  "stars": zod.boolean().optional(),
+  "date": zod.boolean().optional(),
+  "reviewText": zod.boolean().optional(),
+  "googleLogo": zod.boolean().optional()
+}).optional(),
+  "textMaxLength": zod.number().optional(),
+  "border": zod.boolean().optional()
+}).optional(),
+  "filters": zod.object({
+  "minRating": zod.number().optional()
+}).optional(),
+  "sorting": zod.enum(['relevant', 'newest', 'highest', 'lowest']).optional(),
+  "style": zod.object({
+  "colorScheme": zod.enum(['light', 'dark']).optional(),
+  "bgColor": zod.string().optional(),
+  "textColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "starColor": zod.string().optional(),
+  "customCss": zod.string().optional()
+}).optional(),
+  "settings": zod.object({
+  "language": zod.string().optional()
+}).optional()
 }).optional()
 })
 
@@ -357,6 +474,56 @@ export const UpdateWidgetConfigResponse = zod.object({
   "settings": zod.object({
   "language": zod.string().optional(),
   "customJs": zod.string().optional()
+}).optional(),
+  "google": zod.object({
+  "layout": zod.object({
+  "type": zod.enum(['grid', 'list', 'carousel', 'badge']).optional(),
+  "columns": zod.number().optional(),
+  "gap": zod.string().optional(),
+  "width": zod.string().optional(),
+  "maxReviews": zod.number().optional(),
+  "sliderSettings": zod.object({
+  "autoplay": zod.boolean().optional(),
+  "autoplayInterval": zod.number().optional(),
+  "loop": zod.boolean().optional(),
+  "arrows": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showOverallRating": zod.boolean().optional(),
+  "showReviewCount": zod.boolean().optional(),
+  "showWriteReview": zod.boolean().optional(),
+  "showViewOnGoogle": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
+  "card": zod.object({
+  "elements": zod.object({
+  "authorPhoto": zod.boolean().optional(),
+  "authorName": zod.boolean().optional(),
+  "stars": zod.boolean().optional(),
+  "date": zod.boolean().optional(),
+  "reviewText": zod.boolean().optional(),
+  "googleLogo": zod.boolean().optional()
+}).optional(),
+  "textMaxLength": zod.number().optional(),
+  "border": zod.boolean().optional()
+}).optional(),
+  "filters": zod.object({
+  "minRating": zod.number().optional()
+}).optional(),
+  "sorting": zod.enum(['relevant', 'newest', 'highest', 'lowest']).optional(),
+  "style": zod.object({
+  "colorScheme": zod.enum(['light', 'dark']).optional(),
+  "bgColor": zod.string().optional(),
+  "textColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "starColor": zod.string().optional(),
+  "customCss": zod.string().optional()
+}).optional(),
+  "settings": zod.object({
+  "language": zod.string().optional()
+}).optional()
 }).optional()
 })
 
@@ -446,6 +613,103 @@ export const GetWidgetAccountResponse = zod.object({
   "followerCount": zod.number().nullish(),
   "followingCount": zod.number().nullish(),
   "postCount": zod.number().nullish()
+})
+
+
+/**
+ * @summary Search Google places by text
+ */
+export const SearchGooglePlacesQueryParams = zod.object({
+  "q": zod.coerce.string()
+})
+
+export const SearchGooglePlacesResponseItem = zod.object({
+  "placeId": zod.string(),
+  "name": zod.string(),
+  "address": zod.string().nullish(),
+  "rating": zod.number().nullish(),
+  "userRatingsTotal": zod.number().nullish()
+})
+export const SearchGooglePlacesResponse = zod.array(SearchGooglePlacesResponseItem)
+
+
+/**
+ * @summary Get the connected Google place for a widget
+ */
+export const GetGooglePlaceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetGooglePlaceResponse = zod.object({
+  "placeId": zod.string(),
+  "name": zod.string(),
+  "address": zod.string().nullish(),
+  "rating": zod.number().nullish(),
+  "userRatingsTotal": zod.number().nullish(),
+  "googleMapsUri": zod.string().nullish(),
+  "writeReviewUri": zod.string()
+})
+
+
+/**
+ * @summary Connect a Google place to a widget
+ */
+export const ConnectGooglePlaceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ConnectGooglePlaceBody = zod.object({
+  "placeId": zod.string()
+})
+
+export const ConnectGooglePlaceResponse = zod.object({
+  "placeId": zod.string(),
+  "name": zod.string(),
+  "address": zod.string().nullish(),
+  "rating": zod.number().nullish(),
+  "userRatingsTotal": zod.number().nullish(),
+  "googleMapsUri": zod.string().nullish(),
+  "writeReviewUri": zod.string()
+})
+
+
+/**
+ * @summary Disconnect the Google place from a widget
+ */
+export const DisconnectGooglePlaceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * @summary Get cached Google reviews for a widget
+ */
+export const FetchWidgetReviewsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const FetchWidgetReviewsResponse = zod.object({
+  "reviews": zod.array(zod.object({
+  "id": zod.string(),
+  "authorName": zod.string(),
+  "authorPhotoUrl": zod.string().nullish(),
+  "authorUri": zod.string().nullish(),
+  "rating": zod.number(),
+  "text": zod.string().nullish(),
+  "relativeTime": zod.string().nullish(),
+  "publishTime": zod.string().nullish(),
+  "language": zod.string().nullish()
+})),
+  "total": zod.number(),
+  "place": zod.union([zod.object({
+  "placeId": zod.string(),
+  "name": zod.string(),
+  "address": zod.string().nullish(),
+  "rating": zod.number().nullish(),
+  "userRatingsTotal": zod.number().nullish(),
+  "googleMapsUri": zod.string().nullish(),
+  "writeReviewUri": zod.string()
+}),zod.null()]).optional()
 })
 
 

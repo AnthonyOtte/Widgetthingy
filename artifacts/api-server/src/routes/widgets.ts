@@ -4,12 +4,42 @@ import {
   widgetsTable,
   widgetConfigsTable,
   instagramAccountsTable,
-  sourcesTable,
+  googlePlacesTable,
+  type WidgetType,
 } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 const router = Router();
+
+const WIDGET_TYPES = ["instagram", "google_reviews"] as const;
+
+type WidgetRow = typeof widgetsTable.$inferSelect;
+type AcctRow = typeof instagramAccountsTable.$inferSelect;
+type PlaceRow = typeof googlePlacesTable.$inferSelect;
+
+// A single response shape for every widget, carrying the discriminating `type`
+// plus connection summaries for whichever source applies. The admin branches on
+// `type` to decide which fields are meaningful.
+function widgetResponse(
+  widget: WidgetRow,
+  acct?: AcctRow | null,
+  place?: PlaceRow | null
+) {
+  return {
+    id: widget.id,
+    name: widget.name,
+    type: widget.type,
+    createdAt: widget.createdAt.toISOString(),
+    accountConnected: !!acct,
+    accountUsername: acct?.username ?? null,
+    accountProfilePic: acct?.profilePicUrl ?? null,
+    placeConnected: !!place,
+    placeName: place?.name ?? null,
+    placeRating: place?.rating ?? null,
+    placeReviewCount: place?.userRatingsTotal ?? null,
+  };
+}
 
 // GET /widgets - list all
 router.get("/widgets", async (_req, res) => {
@@ -22,23 +52,16 @@ router.get("/widgets", async (_req, res) => {
     const accountMap = await db
       .select()
       .from(instagramAccountsTable)
-      .then((rows) =>
-        Object.fromEntries(rows.map((r) => [r.widgetId, r]))
-      );
+      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
 
-    const result = widgets.map((w) => {
-      const acct = accountMap[w.id];
-      return {
-        id: w.id,
-        name: w.name,
-        createdAt: w.createdAt.toISOString(),
-        accountConnected: !!acct,
-        accountUsername: acct?.username ?? null,
-        accountProfilePic: acct?.profilePicUrl ?? null,
-      };
-    });
+    const placeMap = await db
+      .select()
+      .from(googlePlacesTable)
+      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
 
-    res.json(result);
+    res.json(
+      widgets.map((w) => widgetResponse(w, accountMap[w.id], placeMap[w.id]))
+    );
   } catch (err) {
     res.status(500).json({ error: "Failed to list widgets" });
   }
@@ -46,38 +69,32 @@ router.get("/widgets", async (_req, res) => {
 
 // POST /widgets - create
 router.post("/widgets", async (req, res) => {
-  const { name } = req.body;
+  const { name, type } = req.body;
   if (!name || typeof name !== "string") {
     return res.status(400).json({ error: "name is required" });
   }
+  const widgetType: WidgetType = WIDGET_TYPES.includes(type) ? type : "instagram";
 
   const id = nanoid();
   try {
     const [widget] = await db
       .insert(widgetsTable)
-      .values({ id, name: name.trim() })
+      .values({ id, name: name.trim(), type: widgetType })
       .returning();
 
-    // create default config
+    // create default config appropriate to the widget type
     await db
       .insert(widgetConfigsTable)
       .values({
         id: nanoid(),
         widgetId: id,
-        config: defaultConfig(),
+        config: defaultConfigForType(widgetType),
       })
       .onConflictDoNothing();
 
-    res.status(201).json({
-      id: widget.id,
-      name: widget.name,
-      createdAt: widget.createdAt.toISOString(),
-      accountConnected: false,
-      accountUsername: null,
-      accountProfilePic: null,
-    });
+    return res.status(201).json(widgetResponse(widget));
   } catch (err) {
-    res.status(500).json({ error: "Failed to create widget" });
+    return res.status(500).json({ error: "Failed to create widget" });
   }
 });
 
@@ -91,20 +108,22 @@ router.get("/widgets/:id", async (req, res) => {
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
-  const [acct] = await db
-    .select()
-    .from(instagramAccountsTable)
-    .where(eq(instagramAccountsTable.widgetId, widget.id))
-    .limit(1);
+  const [acct, place] = await Promise.all([
+    db
+      .select()
+      .from(instagramAccountsTable)
+      .where(eq(instagramAccountsTable.widgetId, widget.id))
+      .limit(1)
+      .then((r) => r[0]),
+    db
+      .select()
+      .from(googlePlacesTable)
+      .where(eq(googlePlacesTable.widgetId, widget.id))
+      .limit(1)
+      .then((r) => r[0]),
+  ]);
 
-  res.json({
-    id: widget.id,
-    name: widget.name,
-    createdAt: widget.createdAt.toISOString(),
-    accountConnected: !!acct,
-    accountUsername: acct?.username ?? null,
-    accountProfilePic: acct?.profilePicUrl ?? null,
-  });
+  return res.json(widgetResponse(widget, acct, place));
 });
 
 // PUT /widgets/:id - update name
@@ -122,20 +141,22 @@ router.put("/widgets/:id", async (req, res) => {
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
-  const [acct] = await db
-    .select()
-    .from(instagramAccountsTable)
-    .where(eq(instagramAccountsTable.widgetId, widget.id))
-    .limit(1);
+  const [acct, place] = await Promise.all([
+    db
+      .select()
+      .from(instagramAccountsTable)
+      .where(eq(instagramAccountsTable.widgetId, widget.id))
+      .limit(1)
+      .then((r) => r[0]),
+    db
+      .select()
+      .from(googlePlacesTable)
+      .where(eq(googlePlacesTable.widgetId, widget.id))
+      .limit(1)
+      .then((r) => r[0]),
+  ]);
 
-  res.json({
-    id: widget.id,
-    name: widget.name,
-    createdAt: widget.createdAt.toISOString(),
-    accountConnected: !!acct,
-    accountUsername: acct?.username ?? null,
-    accountProfilePic: acct?.profilePicUrl ?? null,
-  });
+  return res.json(widgetResponse(widget, acct, place));
 });
 
 // DELETE /widgets/:id
@@ -163,12 +184,16 @@ router.get("/widgets/:id/config", async (req, res) => {
 
     const [created] = await db
       .insert(widgetConfigsTable)
-      .values({ id: nanoid(), widgetId: req.params.id, config: defaultConfig() })
+      .values({
+        id: nanoid(),
+        widgetId: req.params.id,
+        config: defaultConfigForType(widget.type),
+      })
       .returning();
     cfg = created;
   }
 
-  res.json(cfg.config);
+  return res.json(cfg.config);
 });
 
 // PUT /widgets/:id/config
@@ -200,7 +225,7 @@ router.put("/widgets/:id/config", async (req, res) => {
     .where(eq(widgetConfigsTable.widgetId, req.params.id))
     .returning();
 
-  res.json(updated.config);
+  return res.json(updated.config);
 });
 
 // GET /widgets/:id/account
@@ -213,7 +238,7 @@ router.get("/widgets/:id/account", async (req, res) => {
 
   if (!acct) return res.status(404).json({ error: "No account connected" });
 
-  res.json({
+  return res.json({
     username: acct.username,
     displayName: acct.displayName ?? null,
     profilePicUrl: acct.profilePicUrl ?? null,
@@ -223,7 +248,11 @@ router.get("/widgets/:id/account", async (req, res) => {
   });
 });
 
-function defaultConfig() {
+export function defaultConfigForType(type: WidgetType) {
+  return type === "google_reviews" ? defaultGoogleConfig() : defaultInstagramConfig();
+}
+
+function defaultInstagramConfig() {
   return {
     filters: { showTerms: [], hideTerms: [], maxPosts: 0 },
     sorting: "date",
@@ -273,6 +302,56 @@ function defaultConfig() {
       customCss: "",
     },
     settings: { language: "en", customJs: "" },
+  };
+}
+
+// Google config is namespaced under `google` so its layout/filters/style/etc.
+// never collide with the Instagram config that lives at the top level. A given
+// widget row only ever holds one shape, but this keeps a single WidgetConfig
+// type unambiguous for the admin and the embed bundle.
+function defaultGoogleConfig() {
+  return {
+    google: {
+      layout: {
+        type: "grid", // grid | list | carousel | badge
+        columns: 3,
+        gap: "16px",
+        width: "100%",
+        maxReviews: 6,
+        sliderSettings: { autoplay: false, autoplayInterval: 4000, loop: true, arrows: true },
+      },
+      header: {
+        show: true,
+        showOverallRating: true,
+        showReviewCount: true,
+        showWriteReview: true,
+        showViewOnGoogle: true,
+        title: "",
+      },
+      card: {
+        elements: {
+          authorPhoto: true,
+          authorName: true,
+          stars: true,
+          date: true,
+          reviewText: true,
+          googleLogo: true,
+        },
+        textMaxLength: 240,
+        border: true,
+      },
+      filters: { minRating: 0 },
+      sorting: "relevant", // relevant | newest | highest | lowest
+      style: {
+        colorScheme: "light", // light | dark
+        bgColor: "#ffffff",
+        textColor: "#1a1a1a",
+        accentColor: "#4285F4",
+        starColor: "#fbbc04",
+        customCss: "",
+      },
+      settings: { language: "en" },
+    },
   };
 }
 

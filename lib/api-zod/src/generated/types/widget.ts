@@ -5,14 +5,23 @@
  * Instagram Feed Widget API
  * OpenAPI spec version: 0.1.0
  */
+import type { WidgetType } from './widgetType';
 
 export interface Widget {
   id: string;
   name: string;
+  type?: WidgetType;
   createdAt: string;
   accountConnected?: boolean;
   /** @nullable */
   accountUsername?: string | null;
   /** @nullable */
   accountProfilePic?: string | null;
+  placeConnected?: boolean;
+  /** @nullable */
+  placeName?: string | null;
+  /** @nullable */
+  placeRating?: number | null;
+  /** @nullable */
+  placeReviewCount?: number | null;
 }

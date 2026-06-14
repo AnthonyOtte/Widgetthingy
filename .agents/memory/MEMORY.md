@@ -1,3 +1,4 @@
 - [Widget system architecture](widget-system.md) — single Meta App OAuth, three components: API server (8080), admin React app, IIFE widget bundle
-- [OpenAPI codegen naming rules](openapi-codegen.md) — query params on GET ops cause TS2308; rename operationId to avoid collision with generated Params types
+- [OpenAPI codegen naming rules](openapi-codegen.md) — entity-shaped *Input body names; an op with BOTH path+query params double-exports `XxxParams` (TS2308) — drop the path param
 - [Facebook OG scraping 403](facebook-og-scraping.md) — FB debugger 403+empty-body = Replit edge blocks FB's external IP at origin; fix is keep apex PROXIED through Cloudflare (DNS-only is harmful); workspace origin-curl is misleading (trusted internal IP)
+- [Feed cache refresh](feed-cache-refresh.md) — feeds stale-refresh upstream data on public reads; replace caches atomically (transaction) or via onConflict, never bare delete+loop-insert

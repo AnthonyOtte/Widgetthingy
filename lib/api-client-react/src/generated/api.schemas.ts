@@ -9,19 +9,44 @@ export interface HealthStatus {
   status: string;
 }
 
+export type WidgetType = typeof WidgetType[keyof typeof WidgetType];
+
+
+export const WidgetType = {
+  instagram: 'instagram',
+  google_reviews: 'google_reviews',
+} as const;
+
 export interface Widget {
   id: string;
   name: string;
+  type?: WidgetType;
   createdAt: string;
   accountConnected?: boolean;
   /** @nullable */
   accountUsername?: string | null;
   /** @nullable */
   accountProfilePic?: string | null;
+  placeConnected?: boolean;
+  /** @nullable */
+  placeName?: string | null;
+  /** @nullable */
+  placeRating?: number | null;
+  /** @nullable */
+  placeReviewCount?: number | null;
 }
+
+export type WidgetInputType = typeof WidgetInputType[keyof typeof WidgetInputType];
+
+
+export const WidgetInputType = {
+  instagram: 'instagram',
+  google_reviews: 'google_reviews',
+} as const;
 
 export interface WidgetInput {
   name: string;
+  type?: WidgetInputType;
 }
 
 export type WidgetConfigSorting = typeof WidgetConfigSorting[keyof typeof WidgetConfigSorting];
@@ -179,6 +204,101 @@ export interface SettingsConfig {
   customJs?: string;
 }
 
+export type GoogleWidgetConfigLayoutType = typeof GoogleWidgetConfigLayoutType[keyof typeof GoogleWidgetConfigLayoutType];
+
+
+export const GoogleWidgetConfigLayoutType = {
+  grid: 'grid',
+  list: 'list',
+  carousel: 'carousel',
+  badge: 'badge',
+} as const;
+
+export type GoogleWidgetConfigSorting = typeof GoogleWidgetConfigSorting[keyof typeof GoogleWidgetConfigSorting];
+
+
+export const GoogleWidgetConfigSorting = {
+  relevant: 'relevant',
+  newest: 'newest',
+  highest: 'highest',
+  lowest: 'lowest',
+} as const;
+
+export type GoogleWidgetConfigStyleColorScheme = typeof GoogleWidgetConfigStyleColorScheme[keyof typeof GoogleWidgetConfigStyleColorScheme];
+
+
+export const GoogleWidgetConfigStyleColorScheme = {
+  light: 'light',
+  dark: 'dark',
+} as const;
+
+export type GoogleWidgetConfigLayoutSliderSettings = {
+  autoplay?: boolean;
+  autoplayInterval?: number;
+  loop?: boolean;
+  arrows?: boolean;
+};
+
+export type GoogleWidgetConfigLayout = {
+  type?: GoogleWidgetConfigLayoutType;
+  columns?: number;
+  gap?: string;
+  width?: string;
+  maxReviews?: number;
+  sliderSettings?: GoogleWidgetConfigLayoutSliderSettings;
+};
+
+export type GoogleWidgetConfigHeader = {
+  show?: boolean;
+  showOverallRating?: boolean;
+  showReviewCount?: boolean;
+  showWriteReview?: boolean;
+  showViewOnGoogle?: boolean;
+  title?: string;
+};
+
+export type GoogleWidgetConfigCardElements = {
+  authorPhoto?: boolean;
+  authorName?: boolean;
+  stars?: boolean;
+  date?: boolean;
+  reviewText?: boolean;
+  googleLogo?: boolean;
+};
+
+export type GoogleWidgetConfigCard = {
+  elements?: GoogleWidgetConfigCardElements;
+  textMaxLength?: number;
+  border?: boolean;
+};
+
+export type GoogleWidgetConfigFilters = {
+  minRating?: number;
+};
+
+export type GoogleWidgetConfigStyle = {
+  colorScheme?: GoogleWidgetConfigStyleColorScheme;
+  bgColor?: string;
+  textColor?: string;
+  accentColor?: string;
+  starColor?: string;
+  customCss?: string;
+};
+
+export type GoogleWidgetConfigSettings = {
+  language?: string;
+};
+
+export interface GoogleWidgetConfig {
+  layout?: GoogleWidgetConfigLayout;
+  header?: GoogleWidgetConfigHeader;
+  card?: GoogleWidgetConfigCard;
+  filters?: GoogleWidgetConfigFilters;
+  sorting?: GoogleWidgetConfigSorting;
+  style?: GoogleWidgetConfigStyle;
+  settings?: GoogleWidgetConfigSettings;
+}
+
 export interface WidgetConfig {
   sources?: Source[];
   filters?: FiltersConfig;
@@ -188,6 +308,7 @@ export interface WidgetConfig {
   popup?: PopupConfig;
   style?: StyleConfig;
   settings?: SettingsConfig;
+  google?: GoogleWidgetConfig;
 }
 
 export type SourceInputType = typeof SourceInputType[keyof typeof SourceInputType];
@@ -250,6 +371,63 @@ export interface PostsResponse {
   hasMore?: boolean;
   account?: InstagramAccount;
 }
+
+export interface PlaceConnectInput {
+  placeId: string;
+}
+
+export interface PlaceSearchResult {
+  placeId: string;
+  name: string;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  rating?: number | null;
+  /** @nullable */
+  userRatingsTotal?: number | null;
+}
+
+export interface GooglePlace {
+  placeId: string;
+  name: string;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  rating?: number | null;
+  /** @nullable */
+  userRatingsTotal?: number | null;
+  /** @nullable */
+  googleMapsUri?: string | null;
+  writeReviewUri: string;
+}
+
+export interface GoogleReview {
+  id: string;
+  authorName: string;
+  /** @nullable */
+  authorPhotoUrl?: string | null;
+  /** @nullable */
+  authorUri?: string | null;
+  rating: number;
+  /** @nullable */
+  text?: string | null;
+  /** @nullable */
+  relativeTime?: string | null;
+  /** @nullable */
+  publishTime?: string | null;
+  /** @nullable */
+  language?: string | null;
+}
+
+export interface ReviewsResponse {
+  reviews: GoogleReview[];
+  total: number;
+  place?: GooglePlace | null;
+}
+
+export type SearchGooglePlacesParams = {
+q: string;
+};
 
 export type InstagramCallbackParams = {
 code?: string;

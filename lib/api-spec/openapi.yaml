@@ -15,6 +15,8 @@ tags:
     description: Widget source management
   - name: auth
     description: Instagram OAuth
+  - name: google
+    description: Google Reviews place management
 
 paths:
   /healthz:
@@ -265,6 +267,103 @@ paths:
         "404":
           description: No account connected
 
+  /places/search:
+    get:
+      operationId: searchGooglePlaces
+      tags: [google]
+      summary: Search Google places by text
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching places
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlaceSearchResult"
+
+  /widgets/{id}/place:
+    get:
+      operationId: getGooglePlace
+      tags: [google]
+      summary: Get the connected Google place for a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Connected place
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GooglePlace"
+        "404":
+          description: No place connected
+    put:
+      operationId: connectGooglePlace
+      tags: [google]
+      summary: Connect a Google place to a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceConnectInput"
+      responses:
+        "200":
+          description: Connected place
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GooglePlace"
+    delete:
+      operationId: disconnectGooglePlace
+      tags: [google]
+      summary: Disconnect the Google place from a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Disconnected
+
+  /widgets/{id}/reviews:
+    get:
+      operationId: fetchWidgetReviews
+      tags: [google]
+      summary: Get cached Google reviews for a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reviews and place summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewsResponse"
+
   /auth/instagram/{widgetId}:
     get:
       operationId: startInstagramAuth
@@ -320,6 +419,9 @@ components:
           type: string
         name:
           type: string
+        type:
+          type: string
+          enum: [instagram, google_reviews]
         createdAt:
           type: string
         accountConnected:
@@ -328,6 +430,14 @@ components:
           type: ["string", "null"]
         accountProfilePic:
           type: ["string", "null"]
+        placeConnected:
+          type: boolean
+        placeName:
+          type: ["string", "null"]
+        placeRating:
+          type: ["number", "null"]
+        placeReviewCount:
+          type: ["integer", "null"]
 
     WidgetInput:
       type: object
@@ -335,6 +445,9 @@ components:
       properties:
         name:
           type: string
+        type:
+          type: string
+          enum: [instagram, google_reviews]
 
     WidgetConfig:
       type: object
@@ -358,6 +471,8 @@ components:
           $ref: "#/components/schemas/StyleConfig"
         settings:
           $ref: "#/components/schemas/SettingsConfig"
+        google:
+          $ref: "#/components/schemas/GoogleWidgetConfig"
 
     Source:
       type: object
@@ -571,3 +686,166 @@ components:
           type: boolean
         account:
           $ref: "#/components/schemas/InstagramAccount"
+
+    PlaceConnectInput:
+      type: object
+      required: [placeId]
+      properties:
+        placeId:
+          type: string
+
+    PlaceSearchResult:
+      type: object
+      required: [placeId, name]
+      properties:
+        placeId:
+          type: string
+        name:
+          type: string
+        address:
+          type: ["string", "null"]
+        rating:
+          type: ["number", "null"]
+        userRatingsTotal:
+          type: ["integer", "null"]
+
+    GooglePlace:
+      type: object
+      required: [placeId, name, writeReviewUri]
+      properties:
+        placeId:
+          type: string
+        name:
+          type: string
+        address:
+          type: ["string", "null"]
+        rating:
+          type: ["number", "null"]
+        userRatingsTotal:
+          type: ["integer", "null"]
+        googleMapsUri:
+          type: ["string", "null"]
+        writeReviewUri:
+          type: string
+
+    GoogleReview:
+      type: object
+      required: [id, authorName, rating]
+      properties:
+        id:
+          type: string
+        authorName:
+          type: string
+        authorPhotoUrl:
+          type: ["string", "null"]
+        authorUri:
+          type: ["string", "null"]
+        rating:
+          type: integer
+        text:
+          type: ["string", "null"]
+        relativeTime:
+          type: ["string", "null"]
+        publishTime:
+          type: ["string", "null"]
+        language:
+          type: ["string", "null"]
+
+    ReviewsResponse:
+      type: object
+      required: [reviews, total]
+      properties:
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoogleReview"
+        total:
+          type: integer
+        place:
+          anyOf:
+            - $ref: "#/components/schemas/GooglePlace"
+            - type: "null"
+
+    GoogleWidgetConfig:
+      type: object
+      properties:
+        layout:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [grid, list, carousel, badge]
+            columns:
+              type: integer
+            gap:
+              type: string
+            width:
+              type: string
+            maxReviews:
+              type: integer
+            sliderSettings:
+              type: object
+              properties:
+                autoplay:
+                  type: boolean
+                autoplayInterval:
+                  type: integer
+                loop:
+                  type: boolean
+                arrows:
+                  type: boolean
+        header:
+          type: object
+          properties:
+            show:
+              type: boolean
+            showOverallRating:
+              type: boolean
+            showReviewCount:
+              type: boolean
+            showWriteReview:
+              type: boolean
+            showViewOnGoogle:
+              type: boolean
+            title:
+              type: string
+        card:
+          type: object
+          properties:
+            elements:
+              type: object
+              properties:
+                authorPhoto: { type: boolean }
+                authorName: { type: boolean }
+                stars: { type: boolean }
+                date: { type: boolean }
+                reviewText: { type: boolean }
+                googleLogo: { type: boolean }
+            textMaxLength:
+              type: integer
+            border:
+              type: boolean
+        filters:
+          type: object
+          properties:
+            minRating:
+              type: integer
+        sorting:
+          type: string
+          enum: [relevant, newest, highest, lowest]
+        style:
+          type: object
+          properties:
+            colorScheme:
+              type: string
+              enum: [light, dark]
+            bgColor: { type: string }
+            textColor: { type: string }
+            accentColor: { type: string }
+            starColor: { type: string }
+            customCss: { type: string }
+        settings:
+          type: object
+          properties:
+            language:
+              type: string

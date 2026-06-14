@@ -21,9 +21,9 @@ import { Trash2, Plus, Hash, User, ExternalLink } from "lucide-react";
 export function SourcesSection() {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
-  const { data: widget } = useGetWidget(id!, { query: { enabled: !!id } });
-  const { data: account } = useGetWidgetAccount(id!, { query: { enabled: !!id } });
-  const { data: sources = [] } = useListSources(id!, { query: { enabled: !!id } });
+  const { data: widget } = useGetWidget(id!, { query: { enabled: !!id, queryKey: getGetWidgetQueryKey(id!) } });
+  const { data: account } = useGetWidgetAccount(id!, { query: { enabled: !!id, queryKey: getGetWidgetAccountQueryKey(id!) } });
+  const { data: sources = [] } = useListSources(id!, { query: { enabled: !!id, queryKey: getListSourcesQueryKey(id!) } });
   const addSource = useAddSource();
   const removeSource = useRemoveSource();
 

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { FiltersConfig } from './filtersConfig';
+import type { GoogleWidgetConfig } from './googleWidgetConfig';
 import type { LayoutConfig } from './layoutConfig';
 import type { PopupConfig } from './popupConfig';
 import type { PostConfig } from './postConfig';
@@ -23,4 +24,5 @@ export interface WidgetConfig {
   popup?: PopupConfig;
   style?: StyleConfig;
   settings?: SettingsConfig;
+  google?: GoogleWidgetConfig;
 }

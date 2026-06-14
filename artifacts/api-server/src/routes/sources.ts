@@ -60,7 +60,7 @@ router.post("/widgets/:id/sources", async (req, res) => {
     })
     .returning();
 
-  res.status(201).json({
+  return res.status(201).json({
     id: source.id,
     type: source.type,
     value: source.value,

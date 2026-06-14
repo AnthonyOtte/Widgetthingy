@@ -20,10 +20,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GooglePlace,
   HealthStatus,
   InstagramAccount,
   InstagramCallbackParams,
+  PlaceConnectInput,
+  PlaceSearchResult,
   PostsResponse,
+  ReviewsResponse,
+  SearchGooglePlacesParams,
   Source,
   SourceInput,
   Widget,
@@ -999,6 +1004,386 @@ export function useGetWidgetAccount<TData = Awaited<ReturnType<typeof getWidgetA
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetWidgetAccountQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSearchGooglePlacesUrl = (params: SearchGooglePlacesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/places/search?${stringifiedParams}` : `/api/places/search`
+}
+
+/**
+ * @summary Search Google places by text
+ */
+export const searchGooglePlaces = async (params: SearchGooglePlacesParams, options?: RequestInit): Promise<PlaceSearchResult[]> => {
+
+  return customFetch<PlaceSearchResult[]>(getSearchGooglePlacesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchGooglePlacesQueryKey = (params?: SearchGooglePlacesParams,) => {
+    return [
+    `/api/places/search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchGooglePlacesQueryOptions = <TData = Awaited<ReturnType<typeof searchGooglePlaces>>, TError = ErrorType<unknown>>(params: SearchGooglePlacesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchGooglePlaces>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchGooglePlacesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchGooglePlaces>>> = ({ signal }) => searchGooglePlaces(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchGooglePlaces>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchGooglePlacesQueryResult = NonNullable<Awaited<ReturnType<typeof searchGooglePlaces>>>
+export type SearchGooglePlacesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Search Google places by text
+ */
+
+export function useSearchGooglePlaces<TData = Awaited<ReturnType<typeof searchGooglePlaces>>, TError = ErrorType<unknown>>(
+ params: SearchGooglePlacesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchGooglePlaces>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchGooglePlacesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetGooglePlaceUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/place`
+}
+
+/**
+ * @summary Get the connected Google place for a widget
+ */
+export const getGooglePlace = async (id: string, options?: RequestInit): Promise<GooglePlace> => {
+
+  return customFetch<GooglePlace>(getGetGooglePlaceUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGooglePlaceQueryKey = (id: string,) => {
+    return [
+    `/api/widgets/${id}/place`
+    ] as const;
+    }
+
+
+export const getGetGooglePlaceQueryOptions = <TData = Awaited<ReturnType<typeof getGooglePlace>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGooglePlace>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGooglePlaceQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGooglePlace>>> = ({ signal }) => getGooglePlace(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGooglePlace>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGooglePlaceQueryResult = NonNullable<Awaited<ReturnType<typeof getGooglePlace>>>
+export type GetGooglePlaceQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get the connected Google place for a widget
+ */
+
+export function useGetGooglePlace<TData = Awaited<ReturnType<typeof getGooglePlace>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGooglePlace>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGooglePlaceQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getConnectGooglePlaceUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/place`
+}
+
+/**
+ * @summary Connect a Google place to a widget
+ */
+export const connectGooglePlace = async (id: string,
+    placeConnectInput: PlaceConnectInput, options?: RequestInit): Promise<GooglePlace> => {
+
+  return customFetch<GooglePlace>(getConnectGooglePlaceUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      placeConnectInput,)
+  }
+);}
+
+
+
+
+export const getConnectGooglePlaceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectGooglePlace>>, TError,{id: string;data: BodyType<PlaceConnectInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof connectGooglePlace>>, TError,{id: string;data: BodyType<PlaceConnectInput>}, TContext> => {
+
+const mutationKey = ['connectGooglePlace'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof connectGooglePlace>>, {id: string;data: BodyType<PlaceConnectInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  connectGooglePlace(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConnectGooglePlaceMutationResult = NonNullable<Awaited<ReturnType<typeof connectGooglePlace>>>
+    export type ConnectGooglePlaceMutationBody = BodyType<PlaceConnectInput>
+    export type ConnectGooglePlaceMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Connect a Google place to a widget
+ */
+export const useConnectGooglePlace = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectGooglePlace>>, TError,{id: string;data: BodyType<PlaceConnectInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof connectGooglePlace>>,
+        TError,
+        {id: string;data: BodyType<PlaceConnectInput>},
+        TContext
+      > => {
+      return useMutation(getConnectGooglePlaceMutationOptions(options));
+    }
+
+export const getDisconnectGooglePlaceUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/place`
+}
+
+/**
+ * @summary Disconnect the Google place from a widget
+ */
+export const disconnectGooglePlace = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDisconnectGooglePlaceUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDisconnectGooglePlaceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectGooglePlace>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disconnectGooglePlace>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['disconnectGooglePlace'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disconnectGooglePlace>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  disconnectGooglePlace(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisconnectGooglePlaceMutationResult = NonNullable<Awaited<ReturnType<typeof disconnectGooglePlace>>>
+
+    export type DisconnectGooglePlaceMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Disconnect the Google place from a widget
+ */
+export const useDisconnectGooglePlace = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectGooglePlace>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof disconnectGooglePlace>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDisconnectGooglePlaceMutationOptions(options));
+    }
+
+export const getFetchWidgetReviewsUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/reviews`
+}
+
+/**
+ * @summary Get cached Google reviews for a widget
+ */
+export const fetchWidgetReviews = async (id: string, options?: RequestInit): Promise<ReviewsResponse> => {
+
+  return customFetch<ReviewsResponse>(getFetchWidgetReviewsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getFetchWidgetReviewsQueryKey = (id: string,) => {
+    return [
+    `/api/widgets/${id}/reviews`
+    ] as const;
+    }
+
+
+export const getFetchWidgetReviewsQueryOptions = <TData = Awaited<ReturnType<typeof fetchWidgetReviews>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof fetchWidgetReviews>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFetchWidgetReviewsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof fetchWidgetReviews>>> = ({ signal }) => fetchWidgetReviews(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof fetchWidgetReviews>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type FetchWidgetReviewsQueryResult = NonNullable<Awaited<ReturnType<typeof fetchWidgetReviews>>>
+export type FetchWidgetReviewsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get cached Google reviews for a widget
+ */
+
+export function useFetchWidgetReviews<TData = Awaited<ReturnType<typeof fetchWidgetReviews>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof fetchWidgetReviews>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getFetchWidgetReviewsQueryOptions(id,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

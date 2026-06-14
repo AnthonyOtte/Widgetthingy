@@ -235,7 +235,7 @@ router.get("/auth/instagram/:widgetId", async (req, res) => {
     state,
   });
 
-  res.redirect(`https://api.instagram.com/oauth/authorize?${params}`);
+  return res.redirect(`https://api.instagram.com/oauth/authorize?${params}`);
 });
 
 export default router;

@@ -5,7 +5,9 @@
  * Instagram Feed Widget API
  * OpenAPI spec version: 0.1.0
  */
+import type { WidgetInputType } from './widgetInputType';
 
 export interface WidgetInput {
   name: string;
+  type?: WidgetInputType;
 }
