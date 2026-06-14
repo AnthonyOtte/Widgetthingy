@@ -1,22 +1,85 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request } from "express";
+import cors from "cors";
 import healthRouter from "./health";
 import widgetsRouter from "./widgets";
 import sourcesRouter from "./sources";
 import postsRouter from "./posts";
 import googleRouter from "./google";
 import feedRouter from "./feed";
-import authRouter from "./auth";
+import adminAuthRouter from "./admin-auth";
+import { oauthCallbackRouter, oauthStartRouter } from "./auth";
 import widgetBundleRouter from "./widget-bundle";
+import { requireAdmin } from "../middleware/requireAdmin";
 
 const router: IRouter = Router();
 
-router.use(healthRouter);
+// Origins allowed to make *credentialed* (cookie-bearing) admin requests.
+// Exact origins only — never wildcard a shared domain like *.replit.dev, or any
+// tenant on it could drive the authenticated API. Built from APP_BASE_URL (the
+// admin's own origin) plus an optional comma-separated ADMIN_ALLOWED_ORIGINS.
+function buildAdminAllowlist(): Set<string> {
+  const list = new Set<string>();
+  const add = (u?: string) => {
+    if (!u) return;
+    try {
+      list.add(new URL(u).origin);
+    } catch {
+      /* ignore malformed origin */
+    }
+  };
+  add(process.env.APP_BASE_URL);
+  for (const o of (process.env.ADMIN_ALLOWED_ORIGINS ?? "").split(",")) {
+    add(o.trim() || undefined);
+  }
+  return list;
+}
+const ADMIN_ALLOWLIST = buildAdminAllowlist();
+
+// Public embeddable endpoints: any site may GET these (the widget bundle and the
+// feed it renders). No credentials, read-only methods.
+const publicCors = cors({
+  origin: "*",
+  methods: ["GET", "HEAD", "OPTIONS"],
+  credentials: false,
+});
+
+// Everything else: reflect only allowlisted origins and allow credentials so the
+// admin session cookie can ride along on cross-origin calls. Requests with no
+// Origin header (curl, same-origin) are allowed through here — requireAdmin is
+// the actual access gate, CORS only constrains which browser origins can read.
+const adminCors = cors({
+  origin(origin, cb) {
+    if (!origin || ADMIN_ALLOWLIST.has(origin)) return cb(null, true);
+    return cb(null, false);
+  },
+  credentials: true,
+});
+
+// req.path inside this router is mount-relative (the "/api" prefix is stripped).
+function isPublicPath(p: string): boolean {
+  return p === "/widget.js" || p === "/healthz" || /\/feed$/.test(p);
+}
+
+// Choose the CORS policy per request by path: public endpoints stay open to all
+// origins, management endpoints are origin-restricted + credentialed.
+router.use((req: Request, res, next) => {
+  if (isPublicPath(req.path)) return publicCors(req, res, next);
+  return adminCors(req, res, next);
+});
+
+// --- Public routes (no authentication) ---
+router.use(healthRouter); // GET /healthz
+router.use(feedRouter); // GET /widgets/:id/feed (public embed data)
+router.use(widgetBundleRouter); // GET /widget.js (public embed script)
+router.use(adminAuthRouter); // POST /auth/login, POST /auth/logout, GET /auth/session
+router.use(oauthCallbackRouter); // GET /auth/instagram/callback (protected by signed state)
+
+// --- Everything below requires an authenticated admin session ---
+router.use(requireAdmin);
 router.use(widgetsRouter);
 router.use(sourcesRouter);
 router.use(postsRouter);
 router.use(googleRouter);
-router.use(feedRouter);
-router.use(authRouter);
-router.use(widgetBundleRouter);
+router.use(oauthStartRouter); // GET /auth/instagram/:widgetId (mints the signed state)
 
 export default router;

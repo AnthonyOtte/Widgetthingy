@@ -1,6 +1,6 @@
-import { useListWidgets, useCreateWidget, useDeleteWidget } from "@workspace/api-client-react";
+import { useListWidgets, useCreateWidget, useDeleteWidget, useLogout, getGetAuthSessionQueryKey } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
-import { Plus, Settings2, Trash2, Code2, Instagram, Star, MapPin, LayoutGrid } from "lucide-react";
+import { Plus, Settings2, Trash2, Code2, Instagram, Star, MapPin, LayoutGrid, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,7 +24,19 @@ export function WidgetList() {
   const [_, setLocation] = useLocation();
   const createWidget = useCreateWidget();
   const deleteWidget = useDeleteWidget();
+  const logout = useLogout();
   const queryClient = useQueryClient();
+
+  const handleLogout = () => {
+    logout.mutate(undefined, {
+      onSuccess: () => {
+        // Drop all cached data and re-check the session, which now resolves to
+        // unauthenticated and returns the user to the login screen.
+        queryClient.clear();
+        queryClient.invalidateQueries({ queryKey: getGetAuthSessionQueryKey() });
+      },
+    });
+  };
 
   const [newWidgetName, setNewWidgetName] = useState("");
   const [newWidgetType, setNewWidgetType] = useState<WidgetKind>("instagram");
@@ -67,6 +79,7 @@ export function WidgetList() {
             <p className="text-muted-foreground mt-1 text-sm">Manage and configure your embeddable Instagram feeds and Google reviews.</p>
           </div>
 
+          <div className="flex items-center gap-2">
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
               <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
@@ -117,6 +130,15 @@ export function WidgetList() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          <Button
+            variant="outline"
+            onClick={handleLogout}
+            disabled={logout.isPending}
+            title="Sign out"
+          >
+            <LogOut className="mr-2 h-4 w-4" /> Sign out
+          </Button>
+          </div>
         </div>
 
         {isLoading ? (

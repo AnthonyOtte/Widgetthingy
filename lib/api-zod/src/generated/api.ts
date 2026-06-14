@@ -731,3 +731,31 @@ export const InstagramCallbackQueryParams = zod.object({
 })
 
 
+/**
+ * @summary Authenticate the admin and start a session
+ */
+export const LoginBody = zod.object({
+  "password": zod.string()
+})
+
+export const LoginResponse = zod.object({
+  "authenticated": zod.boolean()
+})
+
+
+/**
+ * @summary Clear the admin session
+ */
+export const LogoutResponse = zod.object({
+  "authenticated": zod.boolean()
+})
+
+
+/**
+ * @summary Whether the current request is an authenticated admin
+ */
+export const GetAuthSessionResponse = zod.object({
+  "authenticated": zod.boolean()
+})
+
+

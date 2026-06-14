@@ -17,6 +17,7 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _withCredentials = false;
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -42,6 +43,17 @@ export function setBaseUrl(url: string | null): void {
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
+}
+
+/**
+ * When enabled, every request is sent with `credentials: "include"` so the
+ * browser attaches cookies (e.g. the admin session cookie) even on
+ * cross-origin calls. A per-call `credentials` option still takes precedence.
+ *
+ * Web apps relying on session cookies should enable this once at startup.
+ */
+export function setWithCredentials(enabled: boolean): void {
+  _withCredentials = enabled;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -360,7 +372,10 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  const credentials =
+    init.credentials ?? (_withCredentials ? "include" : undefined);
+
+  const response = await fetch(input, { ...init, method, headers, credentials });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);

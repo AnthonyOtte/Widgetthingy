@@ -1,9 +1,14 @@
 import express, { type Express, type Request, type Response, type NextFunction } from "express";
-import cors from "cors";
+import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import legalRouter from "./routes/legal";
 import { logger } from "./lib/logger";
+import { assertSecurityConfig } from "./lib/security";
+
+// Fail fast before the server starts: never run the admin API without an admin
+// password and a session-signing secret configured.
+assertSecurityConfig();
 
 const app: Express = express();
 
@@ -35,7 +40,10 @@ app.use(
     },
   }),
 );
-app.use(cors());
+// Parse cookies so requireAdmin can read the signed session cookie. CORS is
+// configured per-route inside the /api router (see ./routes), not globally,
+// so public embed endpoints stay open while management routes are restricted.
+app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

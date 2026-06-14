@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './authStatus';
 export * from './filtersConfig';
 export * from './googlePlace';
 export * from './googleReview';
@@ -31,6 +32,7 @@ export * from './layoutConfigColumnsMode';
 export * from './layoutConfigMobileBreakpointsItem';
 export * from './layoutConfigSliderSettings';
 export * from './layoutConfigType';
+export * from './loginInput';
 export * from './placeConnectInput';
 export * from './placeSearchResult';
 export * from './popupConfig';

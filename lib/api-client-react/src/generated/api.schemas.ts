@@ -425,6 +425,14 @@ export interface ReviewsResponse {
   place?: GooglePlace | null;
 }
 
+export interface LoginInput {
+  password: string;
+}
+
+export interface AuthStatus {
+  authenticated: boolean;
+}
+
 export type SearchGooglePlacesParams = {
 q: string;
 };

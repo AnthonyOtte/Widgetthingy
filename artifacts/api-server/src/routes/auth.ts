@@ -3,12 +3,18 @@ import { db } from "@workspace/db";
 import { instagramAccountsTable, widgetsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
-
-const router = Router();
+import { signPayload, verifyPayload } from "../lib/security";
 
 const INSTAGRAM_APP_ID = process.env.INSTAGRAM_APP_ID ?? "";
 const INSTAGRAM_APP_SECRET = process.env.INSTAGRAM_APP_SECRET ?? "";
 const APP_BASE_URL = process.env.APP_BASE_URL ?? "";
+
+// The OAuth state is a signed token, valid for a short window. Only the gated
+// start route can mint one (it sits behind requireAdmin), so a valid state on
+// the callback proves an authenticated admin initiated the flow — the callback
+// itself stays public so it never depends on the cookie surviving the redirect
+// back from Instagram.
+const STATE_TTL_MS = 10 * 60 * 1000;
 
 function getRedirectUri() {
   return `${APP_BASE_URL}/api/auth/instagram/callback`;
@@ -75,8 +81,12 @@ function renderAuthResult(
   res.set("Content-Type", "text/html").send(html);
 }
 
-// GET /auth/instagram/callback
-router.get("/auth/instagram/callback", async (req, res) => {
+// --- Public callback router ---------------------------------------------
+// Protected by the signed `state`, not the session cookie (see note above), so
+// it is mounted before requireAdmin.
+export const oauthCallbackRouter = Router();
+
+oauthCallbackRouter.get("/auth/instagram/callback", async (req, res) => {
   const { code, state, error } = req.query as Record<string, string>;
 
   if (error) {
@@ -87,13 +97,16 @@ router.get("/auth/instagram/callback", async (req, res) => {
     return renderAuthResult(res, "error", "missing_params");
   }
 
-  let widgetId: string;
-  try {
-    const decoded = JSON.parse(Buffer.from(state, "base64url").toString());
-    widgetId = decoded.widgetId;
-  } catch {
+  // Verify the signed state: rejects tampered/forged states and anything older
+  // than the TTL.
+  const decoded = verifyPayload<{ widgetId?: string; iat?: number }>(state);
+  if (!decoded || typeof decoded.widgetId !== "string" || !decoded.widgetId) {
     return renderAuthResult(res, "error", "invalid_state");
   }
+  if (typeof decoded.iat !== "number" || Date.now() - decoded.iat > STATE_TTL_MS) {
+    return renderAuthResult(res, "error", "expired_state");
+  }
+  const widgetId = decoded.widgetId;
 
   try {
     // Exchange code for short-lived token
@@ -208,9 +221,12 @@ router.get("/auth/instagram/callback", async (req, res) => {
   }
 });
 
-// GET /auth/instagram/:widgetId - start OAuth
-// Registered after /callback so "callback" is not matched as a widgetId.
-router.get("/auth/instagram/:widgetId", async (req, res) => {
+// --- Gated start router --------------------------------------------------
+// requireAdmin is applied where this is mounted (see ./routes/index.ts), so
+// only an authenticated admin can begin the flow and mint a signed state.
+export const oauthStartRouter = Router();
+
+oauthStartRouter.get("/auth/instagram/:widgetId", async (req, res) => {
   const { widgetId } = req.params;
 
   const [widget] = await db
@@ -225,7 +241,7 @@ router.get("/auth/instagram/:widgetId", async (req, res) => {
     return res.status(500).json({ error: "INSTAGRAM_APP_ID not configured" });
   }
 
-  const state = Buffer.from(JSON.stringify({ widgetId })).toString("base64url");
+  const state = signPayload({ widgetId, n: nanoid(), iat: Date.now() });
 
   const params = new URLSearchParams({
     client_id: INSTAGRAM_APP_ID,
@@ -237,5 +253,3 @@ router.get("/auth/instagram/:widgetId", async (req, res) => {
 
   return res.redirect(`https://api.instagram.com/oauth/authorize?${params}`);
 });
-
-export default router;
