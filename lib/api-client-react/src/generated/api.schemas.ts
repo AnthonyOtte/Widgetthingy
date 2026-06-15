@@ -128,6 +128,18 @@ export interface LayoutConfig {
   feedTitle?: string;
 }
 
+export interface HeaderConfig {
+  show?: boolean;
+  showAvatar?: boolean;
+  showName?: boolean;
+  showUsername?: boolean;
+  showPostCount?: boolean;
+  showFollowerCount?: boolean;
+  showFollowingCount?: boolean;
+  showFollowButton?: boolean;
+  title?: string;
+}
+
 export type PostConfigAspectRatio = typeof PostConfigAspectRatio[keyof typeof PostConfigAspectRatio];
 
 
@@ -404,6 +416,7 @@ export interface WidgetConfig {
   filters?: FiltersConfig;
   sorting?: WidgetConfigSorting;
   layout?: LayoutConfig;
+  header?: HeaderConfig;
   post?: PostConfig;
   popup?: PopupConfig;
   style?: StyleConfig;

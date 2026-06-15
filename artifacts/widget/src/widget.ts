@@ -28,6 +28,8 @@
     displayName: string | null;
     profilePicUrl: string | null;
     followerCount: number | null;
+    followingCount?: number | null;
+    postCount?: number | null;
   }
 
   interface InstagramConfig {
@@ -39,8 +41,22 @@
       gap?: string;
       width?: string;
       feedTitle?: string;
+      mobileBreakpoints?: { breakpoint?: number; columns?: number; rows?: number }[];
+      sliderSettings?: { autoplay?: boolean; autoplayInterval?: number; loop?: boolean; arrows?: boolean };
+    };
+    header?: {
+      show?: boolean;
+      showAvatar?: boolean;
+      showName?: boolean;
+      showUsername?: boolean;
+      showPostCount?: boolean;
+      showFollowerCount?: boolean;
+      showFollowingCount?: boolean;
+      showFollowButton?: boolean;
+      title?: string;
     };
     post?: {
+      style?: number;
       aspectRatio?: "1:1" | "4:5";
       elements?: {
         user?: boolean;
@@ -48,14 +64,29 @@
         instagramLink?: boolean;
         likesCount?: boolean;
         commentsCount?: boolean;
+        share?: boolean;
         text?: boolean;
       };
       clickAction?: "popup" | "instagram" | "none";
+      callToAction?: { enabled?: boolean; label?: string; url?: string };
+    };
+    popup?: {
+      elements?: {
+        user?: boolean;
+        followButton?: boolean;
+        instagramLink?: boolean;
+        likesCount?: boolean;
+        share?: boolean;
+        text?: boolean;
+        comments?: boolean;
+        date?: boolean;
+      };
     };
     style?: {
       colorScheme?: string;
       postStyle?: { bgColor?: string; textColor?: string; linksColor?: string };
       loadMoreButton?: { bgColor?: string; textColor?: string };
+      popup?: { bgColor?: string; textColor?: string };
       customCss?: string;
     };
     filters?: { maxPosts?: number };
@@ -274,83 +305,479 @@
   }
 
   // ------------------------------------------------- instagram rendering ----
-  function createPopup(post: Post, account: Account | undefined, config: InstagramConfig): HTMLElement {
+  interface IgPalette {
+    bg: string; text: string; link: string;
+    btnBg: string; btnText: string;
+    popupBg: string; popupText: string;
+    muted: string; border: string;
+  }
+
+  // 11 named color presets (+ "Custom" via per-element overrides) mirroring the
+  // schemes offered in the admin. Each is a base palette; muted/border are derived.
+  const IG_SCHEMES: Record<string, Omit<IgPalette, "muted" | "border">> = {
+    Default:      { bg: "#ffffff", text: "#262626", link: "#3d5af1", btnBg: "#3d5af1", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#262626" },
+    Sky:          { bg: "#eef6ff", text: "#0b3a66", link: "#1d9bf0", btnBg: "#1d9bf0", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#0b3a66" },
+    Dark:         { bg: "#1c1c1e", text: "#f2f2f7", link: "#5e9bff", btnBg: "#5e9bff", btnText: "#0b0b0c", popupBg: "#1c1c1e", popupText: "#f2f2f7" },
+    Emerald:      { bg: "#effdf4", text: "#064e3b", link: "#10b981", btnBg: "#10b981", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#064e3b" },
+    Jeans:        { bg: "#eef2f7", text: "#1e3a5f", link: "#3b6ea5", btnBg: "#3b6ea5", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#1e3a5f" },
+    Leather:      { bg: "#f5efe6", text: "#4a2f1b", link: "#a0522d", btnBg: "#8b5a2b", btnText: "#ffffff", popupBg: "#fbf7f0", popupText: "#4a2f1b" },
+    Light:        { bg: "#fafafa", text: "#1a1a1a", link: "#555555", btnBg: "#1a1a1a", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#1a1a1a" },
+    "Night Life": { bg: "#15121f", text: "#f3e9ff", link: "#c084fc", btnBg: "#a855f7", btnText: "#ffffff", popupBg: "#1d1730", popupText: "#f3e9ff" },
+    Orange:       { bg: "#fff7ed", text: "#7c2d12", link: "#f97316", btnBg: "#f97316", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#7c2d12" },
+    "Red Power":  { bg: "#fff1f0", text: "#7f1d1d", link: "#ef4444", btnBg: "#dc2626", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#7f1d1d" },
+    Yellow:       { bg: "#fffbeb", text: "#713f12", link: "#d97706", btnBg: "#f59e0b", btnText: "#1a1a1a", popupBg: "#ffffff", popupText: "#713f12" },
+  };
+
+  function isDarkColor(hex: string): boolean {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+    if (!m) return false;
+    const n = parseInt(m[1], 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return 0.299 * r + 0.587 * g + 0.114 * b < 140;
+  }
+
+  function resolveIgPalette(config: InstagramConfig): IgPalette {
+    const style = config.style ?? {};
+    const name = style.colorScheme ?? "Default";
+    let base = IG_SCHEMES[name];
+    if (!base) {
+      // "Custom" (or unknown name): build the palette from explicit overrides.
+      const ps = style.postStyle ?? {};
+      const lm = style.loadMoreButton ?? {};
+      const pp = style.popup ?? {};
+      base = {
+        bg: ps.bgColor ?? "#ffffff",
+        text: ps.textColor ?? "#262626",
+        link: ps.linksColor ?? "#3d5af1",
+        btnBg: lm.bgColor ?? ps.linksColor ?? "#3d5af1",
+        btnText: lm.textColor ?? "#ffffff",
+        popupBg: pp.bgColor ?? ps.bgColor ?? "#ffffff",
+        popupText: pp.textColor ?? ps.textColor ?? "#262626",
+      };
+    }
+    const dark = isDarkColor(base.bg);
+    return {
+      ...base,
+      muted: dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)",
+      border: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.1)",
+    };
+  }
+
+  function igShare(post: Post) {
+    const url = post.permalink;
+    const nav = navigator as Navigator & { share?: (d: { url: string; text?: string }) => Promise<void> };
+    if (typeof nav.share === "function") {
+      nav.share({ url, text: post.caption ?? undefined }).catch(() => {});
+    } else {
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, "_blank", "noopener,width=600,height=500");
+    }
+  }
+
+  function igIconBadge(kind: "video" | "album"): HTMLElement {
+    const badge = el("div", {
+      position: "absolute", top: "8px", right: "8px", color: "#fff",
+      filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.6))", lineHeight: "0", pointerEvents: "none",
+    });
+    badge.innerHTML = kind === "video"
+      ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`
+      : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>`;
+    return badge;
+  }
+
+  function igPlayOverlay(): HTMLElement {
+    const wrap = el("div", { position: "absolute", inset: "0", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" });
+    wrap.innerHTML = `<svg width="46" height="46" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="rgba(0,0,0,0.45)"/><path d="M9.5 7.5v9l7-4.5z" fill="#fff"/></svg>`;
+    return wrap;
+  }
+
+  function igMediaThumb(post: Post, ar: string, pal: IgPalette): HTMLElement {
+    const box = el("div", { position: "relative", overflow: "hidden", aspectRatio: ar, background: pal.border });
+    const img = el("img", { width: "100%", height: "100%", objectFit: "cover", display: "block" });
+    img.src = post.thumbnailUrl ?? post.mediaUrl;
+    img.referrerPolicy = "no-referrer";
+    img.loading = "lazy";
+    box.appendChild(img);
+    if (post.mediaType === "VIDEO") {
+      box.appendChild(igPlayOverlay());
+      box.appendChild(igIconBadge("video"));
+    } else if (post.mediaType === "CAROUSEL_ALBUM") {
+      box.appendChild(igIconBadge("album"));
+    }
+    return box;
+  }
+
+  function attachIgClick(node: HTMLElement, post: Post, account: Account | undefined, config: InstagramConfig, pal: IgPalette) {
+    const action = config.post?.clickAction ?? "popup";
+    if (action === "none") return;
+    node.style.cursor = "pointer";
+    node.addEventListener("click", (e) => {
+      if ((e.target as HTMLElement).closest("a,button")) return;
+      if (action === "instagram") window.open(post.permalink, "_blank", "noopener");
+      else document.body.appendChild(createPopup(post, account, config, pal));
+    });
+  }
+
+  // Call-to-action button from post.callToAction. Only http(s) URLs are honored
+  // (defensive against javascript:/data: even though config is admin-authored).
+  // Stops click propagation so it navigates instead of opening the post popup.
+  function igCtaButton(config: InstagramConfig, pal: IgPalette, opts: { block?: boolean }): HTMLAnchorElement | null {
+    const cta = config.post?.callToAction;
+    if (!cta || !cta.enabled) return null;
+    const url = (cta.url ?? "").trim();
+    if (!/^https?:\/\//i.test(url)) return null;
+    const a = el("a", {
+      display: opts.block ? "block" : "inline-block", textAlign: "center",
+      padding: "8px 16px", background: pal.btnBg, color: pal.btnText,
+      borderRadius: "6px", fontSize: "13px", fontWeight: "600", textDecoration: "none",
+    }, cta.label || "Shop Now");
+    if (opts.block) { a.style.width = "100%"; a.style.boxSizing = "border-box"; }
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.addEventListener("click", (e) => e.stopPropagation());
+    return a;
+  }
+
+  // Full-screen lightbox honoring popup.elements toggles; video plays with controls.
+  function createPopup(post: Post, account: Account | undefined, config: InstagramConfig, pal: IgPalette): HTMLElement {
+    const pe = config.popup?.elements ?? {};
     const overlay = el("div", {
-      position: "fixed",
-      inset: "0",
-      background: "rgba(0,0,0,0.85)",
-      zIndex: "999999",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "20px",
+      position: "fixed", inset: "0", background: "rgba(0,0,0,0.85)", zIndex: "999999",
+      display: "flex", alignItems: "center", justifyContent: "center", padding: "20px",
     });
-    overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+    function close() { overlay.remove(); document.removeEventListener("keydown", onKey); }
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape") close(); }
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+    document.addEventListener("keydown", onKey);
 
-    const bg = config.style?.postStyle?.bgColor ?? "#fff";
-    const fg = config.style?.postStyle?.textColor ?? "#000";
     const modal = el("div", {
-      background: bg,
-      color: fg,
-      borderRadius: "12px",
-      overflow: "hidden",
-      maxWidth: "860px",
-      width: "100%",
-      display: "flex",
-      maxHeight: "90vh",
-      boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
+      background: pal.popupBg, color: pal.popupText, borderRadius: "12px", overflow: "hidden",
+      maxWidth: "880px", width: "100%", display: "flex", maxHeight: "90vh", boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
     });
 
-    const mediaEl = document.createElement(post.mediaType === "VIDEO" ? "video" : "img") as HTMLImageElement | HTMLVideoElement;
-    mediaEl.src = post.thumbnailUrl ?? post.mediaUrl;
-    (mediaEl as HTMLVideoElement).controls = post.mediaType === "VIDEO";
-    mediaEl.style.cssText = css({ width: "50%", minWidth: "50%", objectFit: "cover", maxHeight: "80vh" });
+    const isVideo = post.mediaType === "VIDEO";
+    const mediaEl = document.createElement(isVideo ? "video" : "img") as HTMLImageElement | HTMLVideoElement;
+    mediaEl.src = isVideo ? (post.mediaUrl ?? post.thumbnailUrl ?? "") : (post.thumbnailUrl ?? post.mediaUrl);
+    (mediaEl as HTMLImageElement).referrerPolicy = "no-referrer";
+    if (isVideo) {
+      const v = mediaEl as HTMLVideoElement;
+      v.controls = true; v.autoplay = true; v.playsInline = true;
+    }
+    mediaEl.style.cssText = css({ width: "55%", minWidth: "55%", objectFit: isVideo ? "contain" : "cover", maxHeight: "85vh", background: "#000" });
 
     const info = el("div", { flex: "1", padding: "20px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "12px" });
 
-    if (account) {
-      const user = el("div", { display: "flex", alignItems: "center", gap: "10px", borderBottom: `1px solid ${fg}22`, paddingBottom: "12px" });
+    if (pe.user !== false && account) {
+      const user = el("div", { display: "flex", alignItems: "center", gap: "10px", borderBottom: `1px solid ${pal.popupText}22`, paddingBottom: "12px" });
       if (account.profilePicUrl) {
-        const pic = el("img", { width: "36px", height: "36px", borderRadius: "50%", objectFit: "cover" });
-        pic.src = account.profilePicUrl;
+        const pic = el("img", { width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover" });
+        pic.src = account.profilePicUrl; pic.referrerPolicy = "no-referrer";
+        pic.onerror = () => pic.replaceWith(avatarInitial(account.username, 40, pal.link));
         user.appendChild(pic);
+      } else {
+        user.appendChild(avatarInitial(account.username, 40, pal.link));
       }
-      user.appendChild(el("span", { fontWeight: "600", fontSize: "14px" }, `@${account.username}`));
+      const uw = el("div", { display: "flex", flexDirection: "column" });
+      uw.appendChild(el("span", { fontWeight: "600", fontSize: "14px" }, `@${account.username}`));
+      if (account.displayName) uw.appendChild(el("span", { fontSize: "12px", opacity: "0.6" }, account.displayName));
+      user.appendChild(uw);
+      if (pe.followButton !== false) {
+        const f = el("a", { marginLeft: "auto", padding: "6px 14px", background: pal.btnBg, color: pal.btnText, borderRadius: "6px", fontSize: "12px", fontWeight: "600", textDecoration: "none" }, "Follow");
+        f.href = `https://instagram.com/${account.username}`; f.target = "_blank"; f.rel = "noopener noreferrer";
+        user.appendChild(f);
+      }
       info.appendChild(user);
     }
 
-    if (post.caption) {
+    if (pe.text !== false && post.caption) {
       info.appendChild(el("p", { fontSize: "14px", lineHeight: "1.5", margin: "0", whiteSpace: "pre-wrap" }, post.caption));
     }
 
-    const meta = el("div", { fontSize: "12px", opacity: "0.6", display: "flex", gap: "12px", marginTop: "auto", paddingTop: "12px" });
-    let metaText = "";
-    if (post.likeCount != null) metaText += `${post.likeCount} likes  `;
-    metaText += formatDate(post.timestamp);
-    meta.textContent = metaText;
-    info.appendChild(meta);
+    const stat = el("div", { display: "flex", gap: "16px", fontSize: "13px", opacity: "0.8", flexWrap: "wrap" });
+    if (pe.likesCount !== false && post.likeCount != null) stat.appendChild(el("span", {}, `♥ ${post.likeCount.toLocaleString()}`));
+    if (pe.comments !== false && post.commentsCount != null) stat.appendChild(el("span", {}, `💬 ${post.commentsCount.toLocaleString()}`));
+    if (stat.childElementCount > 0) info.appendChild(stat);
 
-    const igLink = el("a", {
-      display: "inline-block", padding: "8px 16px", background: "#e1306c", color: "#fff",
-      borderRadius: "6px", fontSize: "13px", fontWeight: "600", textDecoration: "none", textAlign: "center",
-    }, "View on Instagram");
-    igLink.href = post.permalink;
-    igLink.target = "_blank";
-    igLink.rel = "noopener noreferrer";
-    info.appendChild(igLink);
+    if (pe.date !== false) {
+      info.appendChild(el("div", { fontSize: "12px", opacity: "0.55" }, formatDate(post.timestamp)));
+    }
 
-    const close = el("button", {
-      position: "absolute", top: "16px", right: "20px", background: "transparent",
-      border: "none", color: "#fff", fontSize: "20px", cursor: "pointer", zIndex: "1",
-    }, "✕");
-    close.addEventListener("click", () => overlay.remove());
-    overlay.appendChild(close);
+    const actions = el("div", { display: "flex", gap: "8px", marginTop: "auto", paddingTop: "12px", flexWrap: "wrap" });
+    if (pe.instagramLink !== false) {
+      const igLink = el("a", { display: "inline-block", padding: "8px 16px", background: pal.btnBg, color: pal.btnText, borderRadius: "6px", fontSize: "13px", fontWeight: "600", textDecoration: "none" }, "View on Instagram");
+      igLink.href = post.permalink; igLink.target = "_blank"; igLink.rel = "noopener noreferrer";
+      actions.appendChild(igLink);
+    }
+    if (pe.share !== false) {
+      const sh = el("button", { padding: "8px 16px", background: "transparent", color: pal.link, border: `1px solid ${pal.link}`, borderRadius: "6px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }, "Share");
+      sh.addEventListener("click", () => igShare(post));
+      actions.appendChild(sh);
+    }
+    const popupCta = igCtaButton(config, pal, {});
+    if (popupCta) actions.appendChild(popupCta);
+    if (actions.childElementCount > 0) info.appendChild(actions);
+
+    const closeBtn = el("button", { position: "absolute", top: "16px", right: "20px", background: "transparent", border: "none", color: "#fff", fontSize: "22px", cursor: "pointer", zIndex: "1" }, "✕");
+    closeBtn.addEventListener("click", close);
+    overlay.appendChild(closeBtn);
 
     modal.appendChild(mediaEl);
     modal.appendChild(info);
     overlay.appendChild(modal);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") overlay.remove(); }, { once: true });
     return overlay;
+  }
+
+  function buildIgHeader(account: Account, h: InstagramConfig["header"], pal: IgPalette): HTMLElement {
+    const header = h ?? {};
+    const bar = el("div", { display: "flex", alignItems: "center", gap: "16px", marginBottom: "16px", flexWrap: "wrap", color: pal.text });
+    if (header.showAvatar !== false) {
+      if (account.profilePicUrl) {
+        const pic = el("img", { width: "64px", height: "64px", borderRadius: "50%", objectFit: "cover", flex: "0 0 auto" });
+        pic.src = account.profilePicUrl; pic.referrerPolicy = "no-referrer";
+        pic.onerror = () => pic.replaceWith(avatarInitial(account.displayName ?? account.username, 64, pal.link));
+        bar.appendChild(pic);
+      } else {
+        bar.appendChild(avatarInitial(account.displayName ?? account.username, 64, pal.link));
+      }
+    }
+    const col = el("div", { display: "flex", flexDirection: "column", gap: "6px", minWidth: "0", flex: "1" });
+    const nameRow = el("div", { display: "flex", alignItems: "baseline", gap: "8px", flexWrap: "wrap" });
+    if (header.showName !== false) {
+      nameRow.appendChild(el("span", { fontSize: "17px", fontWeight: "700", lineHeight: "1.2" }, header.title || account.displayName || account.username));
+    }
+    if (header.showUsername !== false) {
+      nameRow.appendChild(el("span", { fontSize: "14px", color: pal.muted }, `@${account.username}`));
+    }
+    if (nameRow.childElementCount > 0) col.appendChild(nameRow);
+
+    const stats = el("div", { display: "flex", gap: "18px", fontSize: "13px", color: pal.text, flexWrap: "wrap" });
+    const stat = (n: number, label: string) => {
+      const s = el("span", {});
+      s.appendChild(el("strong", { fontWeight: "700" }, n.toLocaleString()));
+      s.appendChild(document.createTextNode(` ${label}`));
+      return s;
+    };
+    if (header.showPostCount !== false && account.postCount != null) stats.appendChild(stat(account.postCount, "posts"));
+    if (header.showFollowerCount !== false && account.followerCount != null) stats.appendChild(stat(account.followerCount, "followers"));
+    if (header.showFollowingCount !== false && account.followingCount != null) stats.appendChild(stat(account.followingCount, "following"));
+    if (stats.childElementCount > 0) col.appendChild(stats);
+    bar.appendChild(col);
+
+    if (header.showFollowButton !== false) {
+      const f = el("a", { display: "inline-flex", alignItems: "center", padding: "8px 18px", background: pal.btnBg, color: pal.btnText, borderRadius: "8px", fontSize: "13px", fontWeight: "600", textDecoration: "none", marginLeft: "auto", flex: "0 0 auto" }, "Follow");
+      f.href = `https://instagram.com/${account.username}`; f.target = "_blank"; f.rel = "noopener noreferrer";
+      bar.appendChild(f);
+    }
+    return bar;
+  }
+
+  // Style 1: plain thumbnail with a dark hover overlay of toggleable elements.
+  function igCardStyle1(post: Post, account: Account | undefined, config: InstagramConfig, pal: IgPalette, ar: string): HTMLElement {
+    const cell = igMediaThumb(post, ar, pal);
+    const els = config.post?.elements ?? {};
+    const overlay = el("div", {
+      position: "absolute", inset: "0", background: "rgba(0,0,0,0.45)", opacity: "0",
+      transition: "opacity 0.2s", display: "flex", flexDirection: "column", alignItems: "center",
+      justifyContent: "center", gap: "6px", color: "#fff", fontSize: "13px", fontWeight: "600", padding: "10px", textAlign: "center",
+    });
+    const counts = el("div", { display: "flex", gap: "14px" });
+    if (els.likesCount !== false && post.likeCount != null) counts.appendChild(el("span", {}, `♥ ${post.likeCount.toLocaleString()}`));
+    if (els.commentsCount !== false && post.commentsCount != null) counts.appendChild(el("span", {}, `💬 ${post.commentsCount.toLocaleString()}`));
+    if (counts.childElementCount > 0) overlay.appendChild(counts);
+    if (els.text !== false && post.caption) {
+      const snippet = post.caption.length > 90 ? post.caption.slice(0, 90).trimEnd() + "…" : post.caption;
+      overlay.appendChild(el("div", { fontSize: "12px", fontWeight: "400", lineHeight: "1.4", maxHeight: "4.2em", overflow: "hidden" }, snippet));
+    }
+    const sub = el("div", { display: "flex", gap: "10px", alignItems: "center", fontSize: "11px", fontWeight: "400", opacity: "0.9" });
+    const handle = post.username ?? account?.username;
+    if (els.user !== false && handle) sub.appendChild(el("span", {}, `@${handle}`));
+    if (els.date !== false) sub.appendChild(el("span", {}, formatDate(post.timestamp)));
+    if (sub.childElementCount > 0) overlay.appendChild(sub);
+    const acts = el("div", { display: "flex", gap: "14px", marginTop: "2px", fontSize: "16px", lineHeight: "1" });
+    if (els.instagramLink !== false) {
+      const a = el("a", { color: "#fff", textDecoration: "none" }, "↗");
+      a.href = post.permalink; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = "View on Instagram";
+      acts.appendChild(a);
+    }
+    if (els.share !== false) {
+      const s = el("button", { background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: "15px", padding: "0", lineHeight: "1" }, "↪");
+      s.title = "Share";
+      s.addEventListener("click", (e) => { e.stopPropagation(); igShare(post); });
+      acts.appendChild(s);
+    }
+    if (acts.childElementCount > 0) overlay.appendChild(acts);
+    const cta1 = igCtaButton(config, pal, {});
+    if (cta1) overlay.appendChild(cta1);
+    cell.appendChild(overlay);
+    cell.addEventListener("mouseenter", () => (overlay.style.opacity = "1"));
+    cell.addEventListener("mouseleave", () => (overlay.style.opacity = "0"));
+    attachIgClick(cell, post, account, config, pal);
+    return cell;
+  }
+
+  // Style 2: thumbnail with an inline info card below (avatar, caption, metadata).
+  function igCardStyle2(post: Post, account: Account | undefined, config: InstagramConfig, pal: IgPalette, ar: string): HTMLElement {
+    const els = config.post?.elements ?? {};
+    const wrap = el("div", {
+      background: pal.bg, color: pal.text, border: `1px solid ${pal.border}`, borderRadius: "10px",
+      overflow: "hidden", display: "flex", flexDirection: "column",
+    });
+    wrap.appendChild(igMediaThumb(post, ar, pal));
+    const body = el("div", { padding: "12px", display: "flex", flexDirection: "column", gap: "8px" });
+
+    const handle = post.username ?? account?.username;
+    if (els.user !== false && handle) {
+      const head = el("div", { display: "flex", alignItems: "center", gap: "8px" });
+      if (account?.profilePicUrl) {
+        const pic = el("img", { width: "28px", height: "28px", borderRadius: "50%", objectFit: "cover" });
+        pic.src = account.profilePicUrl; pic.referrerPolicy = "no-referrer";
+        pic.onerror = () => pic.replaceWith(avatarInitial(handle, 28, pal.link));
+        head.appendChild(pic);
+      } else {
+        head.appendChild(avatarInitial(handle, 28, pal.link));
+      }
+      head.appendChild(el("span", { fontWeight: "600", fontSize: "13px" }, `@${handle}`));
+      body.appendChild(head);
+    }
+
+    if (els.text !== false && post.caption) {
+      const cap = post.caption.length > 140 ? post.caption.slice(0, 140).trimEnd() + "…" : post.caption;
+      body.appendChild(el("p", { margin: "0", fontSize: "13px", lineHeight: "1.5", color: pal.text, whiteSpace: "pre-wrap" }, cap));
+    }
+
+    const meta = el("div", { display: "flex", gap: "14px", alignItems: "center", fontSize: "12px", color: pal.muted, flexWrap: "wrap" });
+    if (els.likesCount !== false && post.likeCount != null) meta.appendChild(el("span", {}, `♥ ${post.likeCount.toLocaleString()}`));
+    if (els.commentsCount !== false && post.commentsCount != null) meta.appendChild(el("span", {}, `💬 ${post.commentsCount.toLocaleString()}`));
+    if (els.date !== false) meta.appendChild(el("span", {}, formatDate(post.timestamp)));
+    if (els.instagramLink !== false) {
+      const a = el("a", { color: pal.link, textDecoration: "none", fontWeight: "600", marginLeft: "auto" }, "View");
+      a.href = post.permalink; a.target = "_blank"; a.rel = "noopener noreferrer";
+      meta.appendChild(a);
+    }
+    if (els.share !== false) {
+      const s = el("button", { background: "transparent", border: "none", color: pal.link, cursor: "pointer", fontSize: "12px", fontWeight: "600", padding: "0" }, "Share");
+      s.addEventListener("click", (e) => { e.stopPropagation(); igShare(post); });
+      meta.appendChild(s);
+    }
+    if (meta.childElementCount > 0) body.appendChild(meta);
+
+    const cta2 = igCtaButton(config, pal, { block: true });
+    if (cta2) body.appendChild(cta2);
+
+    wrap.appendChild(body);
+    attachIgClick(wrap, post, account, config, pal);
+    return wrap;
+  }
+
+  function renderIgGrid(
+    el2: HTMLElement,
+    posts: Post[],
+    buildCell: (p: Post) => HTMLElement,
+    dims: { cols: number; rows: number; gap: string; width: string },
+    layout: NonNullable<InstagramConfig["layout"]>,
+    pal: IgPalette
+  ) {
+    const { cols, rows, gap, width } = dims;
+    const grid = el("div", { display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap, width });
+
+    // Active columns AND rows for the current viewport. Each mobile breakpoint
+    // (max-width) may override columns and/or rows; the smallest matching one wins.
+    const bps = (layout.mobileBreakpoints ?? [])
+      .filter((b) => b && b.breakpoint)
+      .slice()
+      .sort((a, b) => (a.breakpoint ?? 0) - (b.breakpoint ?? 0));
+    const active = (): { c: number; r: number } => {
+      let c = cols, r = rows;
+      for (const b of bps) {
+        if (window.innerWidth <= (b.breakpoint ?? 0)) { c = b.columns ?? cols; r = b.rows ?? rows; break; }
+      }
+      return { c, r };
+    };
+
+    const btn = el("button", {
+      display: "none", margin: "16px auto 0", padding: "10px 28px", background: pal.btnBg, color: pal.btnText,
+      border: "none", borderRadius: "6px", fontSize: "14px", fontWeight: "600", cursor: "pointer",
+    }, "Load more");
+
+    // Reveal sizing follows the active breakpoint's columns × rows. Cells are only
+    // ever appended (never removed), so shrinking the viewport won't hide posts.
+    let rendered = 0;
+    let pages = 0;
+    const sync = () => {
+      const { c, r } = active();
+      grid.style.gridTemplateColumns = `repeat(${c}, minmax(0, 1fr))`;
+      const target = Math.min(posts.length, pages * Math.max(1, c * r));
+      while (rendered < target) { grid.appendChild(buildCell(posts[rendered])); rendered++; }
+      btn.style.display = rendered < posts.length ? "block" : "none";
+    };
+
+    pages = 1;
+    sync();
+    el2.appendChild(grid);
+    btn.addEventListener("click", () => { pages++; sync(); });
+    el2.appendChild(btn);
+    if (bps.length > 0) window.addEventListener("resize", sync);
+  }
+
+  function renderIgSlider(
+    el2: HTMLElement,
+    posts: Post[],
+    buildCell: (p: Post) => HTMLElement,
+    layout: NonNullable<InstagramConfig["layout"]>,
+    gap: string,
+    width: string,
+    cols: number,
+    pal: IgPalette
+  ) {
+    const ss = layout.sliderSettings ?? {};
+    const wrap = el("div", { position: "relative", width });
+    const track = el("div", {
+      display: "flex", gap, overflowX: "auto", scrollSnapType: "x mandatory",
+      scrollBehavior: "smooth", paddingBottom: "8px",
+    });
+    const basis = `calc((100% - (${cols} - 1) * ${gap}) / ${cols})`;
+    for (const p of posts) {
+      const cell = buildCell(p);
+      cell.style.cssText += css({ flex: `0 0 ${basis}`, minWidth: basis, scrollSnapAlign: "start" });
+      track.appendChild(cell);
+    }
+    wrap.appendChild(track);
+
+    const step = () => track.clientWidth * 0.9;
+    if (ss.arrows !== false && posts.length > cols) {
+      const mk = (label: string, dir: number, side: "left" | "right") => {
+        const b = el("button", {
+          position: "absolute", top: "50%", [side]: "6px", transform: "translateY(-50%)",
+          width: "38px", height: "38px", borderRadius: "50%", border: "none",
+          background: pal.btnBg, color: pal.btnText, cursor: "pointer", fontSize: "18px", lineHeight: "1",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.25)", zIndex: "2",
+        } as Record<string, string>, label);
+        b.addEventListener("click", () => track.scrollBy({ left: dir * step(), behavior: "smooth" }));
+        return b;
+      };
+      wrap.appendChild(mk("‹", -1, "left"));
+      wrap.appendChild(mk("›", 1, "right"));
+    }
+    el2.appendChild(wrap);
+
+    if (ss.autoplay) {
+      const interval = Math.max(1500, ss.autoplayInterval ?? 3000);
+      setInterval(() => {
+        const max = track.scrollWidth - track.clientWidth;
+        if (track.scrollLeft >= max - 4) {
+          if (ss.loop !== false) track.scrollTo({ left: 0, behavior: "smooth" });
+        } else {
+          track.scrollBy({ left: step(), behavior: "smooth" });
+        }
+      }, interval);
+    }
+  }
+
+  function injectIgCustomCss(el2: HTMLElement, config: InstagramConfig) {
+    const customCss = config.style?.customCss;
+    if (customCss && customCss.trim()) {
+      const style = document.createElement("style");
+      style.textContent = customCss;
+      el2.appendChild(style); // scoped to the widget container, not document.head
+    }
   }
 
   function renderInstagram(el2: HTMLElement, feed: Feed) {
@@ -359,92 +786,50 @@
     const config: InstagramConfig = feed.config ?? {};
     const layout = config.layout ?? {};
     const postCfg = config.post ?? {};
-    const styleCfg = config.style ?? {};
+    const headerCfg = config.header ?? {};
     const filters = config.filters ?? {};
+    const pal = resolveIgPalette(config);
+    const cardStyle = postCfg.style === 2 ? 2 : 1;
+
+    el2.style.background = pal.bg;
+    el2.style.color = pal.text;
+    el2.style.boxSizing = "border-box";
+
+    if (headerCfg.show !== false && account) {
+      el2.appendChild(buildIgHeader(account, headerCfg, pal));
+    }
+
+    if (layout.feedTitle) {
+      el2.appendChild(el("h2", { margin: "0 0 12px 0", fontSize: "18px", fontWeight: "600", color: pal.text }, layout.feedTitle));
+    }
 
     let displayPosts = posts;
     if (filters.maxPosts && filters.maxPosts > 0) displayPosts = displayPosts.slice(0, filters.maxPosts);
 
     if (displayPosts.length === 0) {
-      el2.appendChild(el("div", { textAlign: "center", padding: "40px", color: "#999", fontSize: "14px" }, "No posts to display."));
+      el2.appendChild(el("div", { textAlign: "center", padding: "40px", color: pal.muted, fontSize: "14px" }, "No posts to display."));
+      injectIgCustomCss(el2, config);
       return;
     }
 
-    const cols = layout.columnsMode === "manual" ? (layout.columns ?? 3) : 3;
-    const rows = layout.rows ?? 2;
+    const cols = Math.max(1, layout.columns ?? 3);
+    const rows = Math.max(1, layout.rows ?? 2);
     const gap = layout.gap ?? "4px";
-    const maxVisible = cols * rows;
+    const width = layout.width ?? "100%";
+    const ar = postCfg.aspectRatio === "4:5" ? "4/5" : "1/1";
 
-    if (layout.feedTitle) {
-      el2.appendChild(el("h2", { margin: "0 0 12px 0", fontSize: "18px", fontWeight: "600", color: styleCfg.postStyle?.textColor ?? "#000" }, layout.feedTitle));
+    const buildCell = (post: Post) =>
+      cardStyle === 2
+        ? igCardStyle2(post, account, config, pal, ar)
+        : igCardStyle1(post, account, config, pal, ar);
+
+    if (layout.type === "slider") {
+      renderIgSlider(el2, displayPosts, buildCell, layout, gap, width, cols, pal);
+    } else {
+      renderIgGrid(el2, displayPosts, buildCell, { cols, rows, gap, width }, layout, pal);
     }
 
-    const grid = el("div", { display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap, width: layout.width ?? "100%" });
-
-    const buildCell = (post: Post) => {
-      const ar = postCfg.aspectRatio === "4:5" ? "4/5" : "1/1";
-      const cell = el("div", {
-        position: "relative", overflow: "hidden", aspectRatio: ar,
-        background: styleCfg.postStyle?.bgColor ?? "#f0f0f0",
-        cursor: postCfg.clickAction !== "none" ? "pointer" : "default",
-      });
-      const media = document.createElement(post.mediaType === "VIDEO" ? "video" : "img") as HTMLImageElement | HTMLVideoElement;
-      media.src = post.thumbnailUrl ?? post.mediaUrl;
-      media.style.cssText = css({ width: "100%", height: "100%", objectFit: "cover", display: "block" });
-      (media as HTMLImageElement).loading = "lazy";
-      cell.appendChild(media);
-
-      const overlay = el("div", {
-        position: "absolute", inset: "0", background: "rgba(0,0,0,0.4)", opacity: "0",
-        transition: "opacity 0.2s", display: "flex", alignItems: "center", justifyContent: "center",
-        flexDirection: "column", gap: "4px", color: "#fff", fontSize: "13px", fontWeight: "600",
-      });
-      const stats: string[] = [];
-      if (postCfg.elements?.likesCount !== false && post.likeCount != null) stats.push(`${post.likeCount} likes`);
-      if (postCfg.elements?.commentsCount !== false && post.commentsCount != null) stats.push(`${post.commentsCount} comments`);
-      overlay.textContent = stats.join("  ");
-      cell.appendChild(overlay);
-      cell.addEventListener("mouseenter", () => (overlay.style.opacity = "1"));
-      cell.addEventListener("mouseleave", () => (overlay.style.opacity = "0"));
-
-      if (postCfg.clickAction === "popup") {
-        cell.addEventListener("click", () => document.body.appendChild(createPopup(post, account, config)));
-      } else if (postCfg.clickAction === "instagram") {
-        cell.addEventListener("click", () => window.open(post.permalink, "_blank", "noopener"));
-      }
-      return cell;
-    };
-
-    let shown = 0;
-    for (const post of displayPosts) {
-      if (shown >= maxVisible) break;
-      shown++;
-      grid.appendChild(buildCell(post));
-    }
-    el2.appendChild(grid);
-
-    if (posts.length > maxVisible) {
-      const btnBg = styleCfg.loadMoreButton?.bgColor ?? "#000";
-      const btnFg = styleCfg.loadMoreButton?.textColor ?? "#fff";
-      const btn = el("button", {
-        display: "block", margin: "16px auto 0", padding: "10px 28px", background: btnBg, color: btnFg,
-        border: "none", borderRadius: "6px", fontSize: "14px", fontWeight: "600", cursor: "pointer",
-      }, "Load more");
-      let visibleCount = maxVisible;
-      btn.addEventListener("click", () => {
-        const next = displayPosts.slice(visibleCount, visibleCount + maxVisible);
-        visibleCount += next.length;
-        for (const post of next) grid.appendChild(buildCell(post));
-        if (visibleCount >= displayPosts.length) btn.remove();
-      });
-      el2.appendChild(btn);
-    }
-
-    if (styleCfg.customCss) {
-      const style = document.createElement("style");
-      style.textContent = styleCfg.customCss;
-      document.head.appendChild(style);
-    }
+    injectIgCustomCss(el2, config);
   }
 
   // ---------------------------------------------- google reviews render ----

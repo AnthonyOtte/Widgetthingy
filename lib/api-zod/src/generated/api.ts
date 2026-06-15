@@ -153,6 +153,17 @@ export const GetWidgetConfigResponse = zod.object({
 }).optional(),
   "feedTitle": zod.string().optional()
 }).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showAvatar": zod.boolean().optional(),
+  "showName": zod.boolean().optional(),
+  "showUsername": zod.boolean().optional(),
+  "showPostCount": zod.boolean().optional(),
+  "showFollowerCount": zod.boolean().optional(),
+  "showFollowingCount": zod.boolean().optional(),
+  "showFollowButton": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
   "post": zod.object({
   "style": zod.number().optional(),
   "aspectRatio": zod.enum(['1:1', '4:5']).optional(),
@@ -348,6 +359,17 @@ export const UpdateWidgetConfigBody = zod.object({
 }).optional(),
   "feedTitle": zod.string().optional()
 }).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showAvatar": zod.boolean().optional(),
+  "showName": zod.boolean().optional(),
+  "showUsername": zod.boolean().optional(),
+  "showPostCount": zod.boolean().optional(),
+  "showFollowerCount": zod.boolean().optional(),
+  "showFollowingCount": zod.boolean().optional(),
+  "showFollowButton": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
   "post": zod.object({
   "style": zod.number().optional(),
   "aspectRatio": zod.enum(['1:1', '4:5']).optional(),
@@ -534,6 +556,17 @@ export const UpdateWidgetConfigResponse = zod.object({
   "arrows": zod.boolean().optional()
 }).optional(),
   "feedTitle": zod.string().optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showAvatar": zod.boolean().optional(),
+  "showName": zod.boolean().optional(),
+  "showUsername": zod.boolean().optional(),
+  "showPostCount": zod.boolean().optional(),
+  "showFollowerCount": zod.boolean().optional(),
+  "showFollowingCount": zod.boolean().optional(),
+  "showFollowButton": zod.boolean().optional(),
+  "title": zod.string().optional()
 }).optional(),
   "post": zod.object({
   "style": zod.number().optional(),

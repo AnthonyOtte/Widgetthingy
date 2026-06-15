@@ -22,6 +22,7 @@ export * from './googleWidgetConfigSettings';
 export * from './googleWidgetConfigSorting';
 export * from './googleWidgetConfigStyle';
 export * from './googleWidgetConfigStyleColorScheme';
+export * from './headerConfig';
 export * from './healthStatus';
 export * from './instagramAccount';
 export * from './instagramCallbackParams';

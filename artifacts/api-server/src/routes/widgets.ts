@@ -295,6 +295,17 @@ function defaultInstagramConfig() {
       sliderSettings: { autoplay: false, autoplayInterval: 3000, loop: true, arrows: true },
       feedTitle: "",
     },
+    header: {
+      show: true,
+      showAvatar: true,
+      showName: true,
+      showUsername: true,
+      showPostCount: true,
+      showFollowerCount: true,
+      showFollowingCount: false,
+      showFollowButton: true,
+      title: "",
+    },
     post: {
       style: 1,
       aspectRatio: "1:1",

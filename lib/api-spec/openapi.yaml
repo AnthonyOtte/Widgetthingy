@@ -596,6 +596,8 @@ components:
           enum: [date, source_position]
         layout:
           $ref: "#/components/schemas/LayoutConfig"
+        header:
+          $ref: "#/components/schemas/HeaderConfig"
         post:
           $ref: "#/components/schemas/PostConfig"
         popup:
@@ -688,6 +690,19 @@ components:
               type: boolean
         feedTitle:
           type: string
+
+    HeaderConfig:
+      type: object
+      properties:
+        show: { type: boolean }
+        showAvatar: { type: boolean }
+        showName: { type: boolean }
+        showUsername: { type: boolean }
+        showPostCount: { type: boolean }
+        showFollowerCount: { type: boolean }
+        showFollowingCount: { type: boolean }
+        showFollowButton: { type: boolean }
+        title: { type: string }
 
     PostConfig:
       type: object
