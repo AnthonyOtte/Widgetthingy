@@ -9,6 +9,26 @@
       ""
     ) ?? "";
 
+  // Posts fetched on first paint. Load More then pages by the layout's active
+  // columns × rows from the server.
+  const INITIAL_PAGE = 6;
+
+  // Single path for talking to the unified feed endpoint. Pagination params are
+  // optional so the first paint and Load More share one code path. (Non-Instagram
+  // feeds ignore limit/offset server-side, so passing them is harmless.)
+  async function fetchFeed(
+    widgetId: string,
+    opts?: { offset?: number; limit?: number }
+  ): Promise<Feed> {
+    const qs = new URLSearchParams();
+    if (opts?.limit != null) qs.set("limit", String(opts.limit));
+    if (opts?.offset != null) qs.set("offset", String(opts.offset));
+    const q = qs.toString();
+    const res = await fetch(`${API_BASE}/api/widgets/${widgetId}/feed${q ? `?${q}` : ""}`);
+    if (!res.ok) throw new Error("Failed to load feed");
+    return (await res.json()) as Feed;
+  }
+
   // ---------------------------------------------------------------- types ----
   interface Post {
     id: string;
@@ -230,6 +250,7 @@
     items: Post[] | Review[] | LinkedinPostItem[];
     meta: { account?: Account | null; place?: Place | null; company?: LinkedinCompanyMeta | null };
     total: number;
+    hasMore?: boolean;
   }
 
   // -------------------------------------------------------------- helpers ----
@@ -413,7 +434,7 @@
     node.addEventListener("click", (e) => {
       if ((e.target as HTMLElement).closest("a,button")) return;
       if (action === "instagram") window.open(post.permalink, "_blank", "noopener");
-      else document.body.appendChild(createPopup(post, account, config, pal));
+      else openIgPopup(post, account, config, pal);
     });
   }
 
@@ -437,13 +458,13 @@
   }
 
   // Full-screen lightbox honoring popup.elements toggles; video plays with controls.
-  function createPopup(post: Post, account: Account | undefined, config: InstagramConfig, pal: IgPalette): HTMLElement {
+  function createPopup(post: Post, account: Account | undefined, config: InstagramConfig, pal: IgPalette, onClose?: () => void): HTMLElement {
     const pe = config.popup?.elements ?? {};
     const overlay = el("div", {
       position: "fixed", inset: "0", background: "rgba(0,0,0,0.85)", zIndex: "999999",
       display: "flex", alignItems: "center", justifyContent: "center", padding: "20px",
     });
-    function close() { overlay.remove(); document.removeEventListener("keydown", onKey); }
+    function close() { overlay.remove(); document.removeEventListener("keydown", onKey); onClose?.(); }
     function onKey(e: KeyboardEvent) { if (e.key === "Escape") close(); }
     overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
     document.addEventListener("keydown", onKey);
@@ -523,6 +544,23 @@
     modal.appendChild(info);
     overlay.appendChild(modal);
     return overlay;
+  }
+
+  // Open the lightbox in its own body-level Shadow DOM portal so the fixed
+  // overlay sits above the page (no transformed-ancestor clipping) while staying
+  // style-isolated. Custom CSS is mirrored in so popup tweaks work without leaking.
+  function openIgPopup(post: Post, account: Account | undefined, config: InstagramConfig, pal: IgPalette) {
+    const host = document.createElement("div");
+    host.className = "instawidget-popup-host";
+    const proot = host.attachShadow({ mode: "open" });
+    const cc = config.style?.customCss;
+    if (cc && cc.trim()) {
+      const s = document.createElement("style");
+      s.textContent = cc;
+      proot.appendChild(s);
+    }
+    proot.appendChild(createPopup(post, account, config, pal, () => host.remove()));
+    document.body.appendChild(host);
   }
 
   function buildIgHeader(account: Account, h: InstagramConfig["header"], pal: IgPalette): HTMLElement {
@@ -672,49 +710,32 @@
     posts: Post[],
     buildCell: (p: Post) => HTMLElement,
     dims: { cols: number; rows: number; gap: string; width: string },
-    layout: NonNullable<InstagramConfig["layout"]>,
-    pal: IgPalette
-  ) {
-    const { cols, rows, gap, width } = dims;
+    layout: NonNullable<InstagramConfig["layout"]>
+  ): (more: Post[]) => void {
+    const { cols, gap, width } = dims;
     const grid = el("div", { display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap, width });
 
-    // Active columns AND rows for the current viewport. Each mobile breakpoint
-    // (max-width) may override columns and/or rows; the smallest matching one wins.
+    // The active mobile breakpoint (max-width, smallest match wins) overrides the
+    // column count for layout. Row count drives the Load More page size elsewhere.
     const bps = (layout.mobileBreakpoints ?? [])
       .filter((b) => b && b.breakpoint)
       .slice()
       .sort((a, b) => (a.breakpoint ?? 0) - (b.breakpoint ?? 0));
-    const active = (): { c: number; r: number } => {
-      let c = cols, r = rows;
+    const applyCols = () => {
+      let c = cols;
       for (const b of bps) {
-        if (window.innerWidth <= (b.breakpoint ?? 0)) { c = b.columns ?? cols; r = b.rows ?? rows; break; }
+        if (window.innerWidth <= (b.breakpoint ?? 0)) { c = b.columns ?? cols; break; }
       }
-      return { c, r };
-    };
-
-    const btn = el("button", {
-      display: "none", margin: "16px auto 0", padding: "10px 28px", background: pal.btnBg, color: pal.btnText,
-      border: "none", borderRadius: "6px", fontSize: "14px", fontWeight: "600", cursor: "pointer",
-    }, "Load more");
-
-    // Reveal sizing follows the active breakpoint's columns × rows. Cells are only
-    // ever appended (never removed), so shrinking the viewport won't hide posts.
-    let rendered = 0;
-    let pages = 0;
-    const sync = () => {
-      const { c, r } = active();
       grid.style.gridTemplateColumns = `repeat(${c}, minmax(0, 1fr))`;
-      const target = Math.min(posts.length, pages * Math.max(1, c * r));
-      while (rendered < target) { grid.appendChild(buildCell(posts[rendered])); rendered++; }
-      btn.style.display = rendered < posts.length ? "block" : "none";
     };
+    applyCols();
+    if (bps.length > 0) window.addEventListener("resize", applyCols);
 
-    pages = 1;
-    sync();
+    for (const p of posts) grid.appendChild(buildCell(p));
     el2.appendChild(grid);
-    btn.addEventListener("click", () => { pages++; sync(); });
-    el2.appendChild(btn);
-    if (bps.length > 0) window.addEventListener("resize", sync);
+
+    // Appender used by Load More to add the next page of posts to the grid.
+    return (more: Post[]) => { for (const p of more) grid.appendChild(buildCell(p)); };
   }
 
   function renderIgSlider(
@@ -726,7 +747,7 @@
     width: string,
     cols: number,
     pal: IgPalette
-  ) {
+  ): (more: Post[]) => void {
     const ss = layout.sliderSettings ?? {};
     const wrap = el("div", { position: "relative", width });
     const track = el("div", {
@@ -734,15 +755,21 @@
       scrollBehavior: "smooth", paddingBottom: "8px",
     });
     const basis = `calc((100% - (${cols} - 1) * ${gap}) / ${cols})`;
-    for (const p of posts) {
+    const addCell = (p: Post) => {
       const cell = buildCell(p);
       cell.style.cssText += css({ flex: `0 0 ${basis}`, minWidth: basis, scrollSnapAlign: "start" });
       track.appendChild(cell);
-    }
+    };
+    for (const p of posts) addCell(p);
     wrap.appendChild(track);
 
     const step = () => track.clientWidth * 0.9;
-    if (ss.arrows !== false && posts.length > cols) {
+    let arrowsAdded = false;
+    // Arrows appear once there are more cells than visible columns — including
+    // later, when Load More appends enough posts to overflow a short first page.
+    const ensureArrows = () => {
+      if (arrowsAdded || ss.arrows === false || track.children.length <= cols) return;
+      arrowsAdded = true;
       const mk = (label: string, dir: number, side: "left" | "right") => {
         const b = el("button", {
           position: "absolute", top: "50%", [side]: "6px", transform: "translateY(-50%)",
@@ -755,7 +782,8 @@
       };
       wrap.appendChild(mk("‹", -1, "left"));
       wrap.appendChild(mk("›", 1, "right"));
-    }
+    };
+    ensureArrows();
     el2.appendChild(wrap);
 
     if (ss.autoplay) {
@@ -769,6 +797,9 @@
         }
       }, interval);
     }
+
+    // Appender used by Load More to add the next page of posts to the slider track.
+    return (more: Post[]) => { for (const p of more) addCell(p); ensureArrows(); };
   }
 
   function injectIgCustomCss(el2: HTMLElement, config: InstagramConfig) {
@@ -780,14 +811,67 @@
     }
   }
 
-  function renderInstagram(el2: HTMLElement, feed: Feed) {
-    const posts = feed.items as Post[];
+  // Columns × rows for the viewport's active mobile breakpoint (smallest match
+  // wins). Used as the Load More page size so each fetch fills whole rows.
+  function igActiveDims(layout: NonNullable<InstagramConfig["layout"]>): { c: number; r: number } {
+    const baseC = Math.max(1, layout.columns ?? 3);
+    const baseR = Math.max(1, layout.rows ?? 2);
+    const bps = (layout.mobileBreakpoints ?? [])
+      .filter((b) => b && b.breakpoint)
+      .slice()
+      .sort((a, b) => (a.breakpoint ?? 0) - (b.breakpoint ?? 0));
+    let c = baseC, r = baseR;
+    for (const b of bps) {
+      if (window.innerWidth <= (b.breakpoint ?? 0)) { c = b.columns ?? baseC; r = b.rows ?? baseR; break; }
+    }
+    return { c, r };
+  }
+
+  function igPageSize(layout: NonNullable<InstagramConfig["layout"]>): number {
+    const { c, r } = igActiveDims(layout);
+    return Math.min(50, Math.max(1, c * r));
+  }
+
+  // Load More: fetch the next page from the API and append it. The button only
+  // appears while the server reports more posts, and removes itself when drained.
+  function setupIgLoadMore(
+    el2: HTMLElement,
+    pal: IgPalette,
+    initialHasMore: boolean,
+    loadMore: () => Promise<boolean>
+  ) {
+    if (!initialHasMore) return;
+    const btn = el("button", {
+      display: "block", margin: "16px auto 0", padding: "10px 28px", background: pal.btnBg, color: pal.btnText,
+      border: "none", borderRadius: "6px", fontSize: "14px", fontWeight: "600", cursor: "pointer",
+    }, "Load more");
+    let busy = false;
+    btn.addEventListener("click", async () => {
+      if (busy) return;
+      busy = true;
+      btn.textContent = "Loading…";
+      btn.style.opacity = "0.7";
+      btn.style.cursor = "default";
+      let more = false;
+      try { more = await loadMore(); } catch { more = false; }
+      busy = false;
+      if (more) {
+        btn.textContent = "Load more";
+        btn.style.opacity = "1";
+        btn.style.cursor = "pointer";
+      } else {
+        btn.remove();
+      }
+    });
+    el2.appendChild(btn);
+  }
+
+  function renderInstagram(el2: HTMLElement, feed: Feed, widgetId: string) {
     const account = feed.meta.account ?? undefined;
     const config: InstagramConfig = feed.config ?? {};
     const layout = config.layout ?? {};
     const postCfg = config.post ?? {};
     const headerCfg = config.header ?? {};
-    const filters = config.filters ?? {};
     const pal = resolveIgPalette(config);
     const cardStyle = postCfg.style === 2 ? 2 : 1;
 
@@ -803,10 +887,11 @@
       el2.appendChild(el("h2", { margin: "0 0 12px 0", fontSize: "18px", fontWeight: "600", color: pal.text }, layout.feedTitle));
     }
 
-    let displayPosts = posts;
-    if (filters.maxPosts && filters.maxPosts > 0) displayPosts = displayPosts.slice(0, filters.maxPosts);
+    // The server already applies keyword filters + the maxPosts cap and paginates
+    // within that capped set, so the client just renders what it receives.
+    let loaded = (feed.items as Post[]) ?? [];
 
-    if (displayPosts.length === 0) {
+    if (loaded.length === 0) {
       el2.appendChild(el("div", { textAlign: "center", padding: "40px", color: pal.muted, fontSize: "14px" }, "No posts to display."));
       injectIgCustomCss(el2, config);
       return;
@@ -823,11 +908,20 @@
         ? igCardStyle2(post, account, config, pal, ar)
         : igCardStyle1(post, account, config, pal, ar);
 
-    if (layout.type === "slider") {
-      renderIgSlider(el2, displayPosts, buildCell, layout, gap, width, cols, pal);
-    } else {
-      renderIgGrid(el2, displayPosts, buildCell, { cols, rows, gap, width }, layout, pal);
-    }
+    const appendCells =
+      layout.type === "slider"
+        ? renderIgSlider(el2, loaded, buildCell, layout, gap, width, cols, pal)
+        : renderIgGrid(el2, loaded, buildCell, { cols, rows, gap, width }, layout);
+
+    // Load More pulls the next page straight from the API (offset = how many we
+    // already hold) and appends it — works for both the grid and the slider.
+    setupIgLoadMore(el2, pal, feed.hasMore === true, async () => {
+      const next = await fetchFeed(widgetId, { offset: loaded.length, limit: igPageSize(layout) });
+      const items = (next.items as Post[]) ?? [];
+      loaded = loaded.concat(items);
+      appendCells(items);
+      return next.hasMore === true;
+    });
 
     injectIgCustomCss(el2, config);
   }
@@ -1369,18 +1463,23 @@
     container.appendChild(loader);
 
     try {
-      const res = await fetch(`${API_BASE}/api/widgets/${widgetId}/feed`);
-      if (!res.ok) throw new Error("Failed to load feed");
-      const feed: Feed = await res.json();
+      const feed = await fetchFeed(widgetId, { offset: 0, limit: INITIAL_PAGE });
       container.innerHTML = "";
       if (feed.type === "google_reviews") {
         renderGoogleReviews(container, feed);
       } else if (feed.type === "linkedin") {
         renderLinkedin(container, feed);
       } else {
-        renderInstagram(container, feed);
+        // Isolate the Instagram widget in Shadow DOM: its inline styles and any
+        // custom CSS stay inside the shadow tree, so the widget can't conflict
+        // with — or be broken by — the host page's styles.
+        const root = container.attachShadow({ mode: "open" });
+        const mount = el("div", { fontFamily: "system-ui, -apple-system, sans-serif", display: "block" });
+        mount.className = "instawidget";
+        root.appendChild(mount);
+        renderInstagram(mount, feed, widgetId);
       }
-    } catch (err) {
+    } catch {
       container.innerHTML = "";
       container.appendChild(el("div", { textAlign: "center", padding: "20px", color: "#e00", fontSize: "13px" }, "Failed to load widget."));
     }

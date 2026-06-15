@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { widgetsTable, widgetConfigsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
-import { buildPostsPayload } from "./posts";
+import { buildPostsPayload, parseLimit, parseOffset } from "./posts";
 import { buildReviewsPayload } from "./google";
 import { buildLinkedinPayload } from "./linkedin";
 import { defaultConfigForType } from "./widgets";
@@ -49,13 +49,17 @@ router.get("/widgets/:id/feed", async (req, res) => {
     });
   }
 
-  const payload = await buildPostsPayload(widget.id);
+  const payload = await buildPostsPayload(widget.id, {
+    limit: parseLimit(req.query.limit),
+    offset: parseOffset(req.query.offset),
+  });
   return res.json({
     type: widget.type,
     config,
     items: payload.posts,
     meta: { account: payload.account ?? null },
     total: payload.total,
+    hasMore: payload.hasMore,
   });
 });
 

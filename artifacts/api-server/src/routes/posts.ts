@@ -80,10 +80,36 @@ type RawPost = {
 
 const router = Router();
 
+// Parse pagination query params defensively. An absent/invalid `limit` means
+// "no pagination" — we return the full filtered set (preserving the original
+// pre-pagination contract). `limit` is clamped so a hostile query can't ask for
+// an unbounded slice; `offset` is coerced to a non-negative integer.
+export function parseLimit(raw: unknown): number | undefined {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  return Math.min(50, Math.floor(n));
+}
+
+export function parseOffset(raw: unknown): number {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.floor(n);
+}
+
 // Build the Instagram feed payload for a widget: refresh from Instagram if the
 // cache is stale, then return the cached posts + account summary. Shared by the
 // /posts route and the unified /feed route.
-export async function buildPostsPayload(widgetId: string) {
+//
+// Pagination: `maxPosts` is applied first as a hard cap (in applyInstagramFilters),
+// so `total` and `hasMore` always reflect the capped/filtered set. When `limit`
+// is given we slice that set by `offset`; with no `limit` we return everything
+// and `hasMore` is false (backward compatible).
+export async function buildPostsPayload(
+  widgetId: string,
+  opts?: { limit?: number; offset?: number }
+) {
   const [acct] = await db
     .select()
     .from(instagramAccountsTable)
@@ -136,10 +162,16 @@ export async function buildPostsPayload(widgetId: string) {
   const filters = (cfg?.config as { filters?: InstagramFilters } | undefined)?.filters;
   const filtered = applyInstagramFilters(mapped, filters);
 
+  const total = filtered.length;
+  const offset = Math.max(0, opts?.offset ?? 0);
+  const hasLimit = typeof opts?.limit === "number" && opts.limit > 0;
+  const page = hasLimit ? filtered.slice(offset, offset + opts!.limit!) : filtered;
+  const hasMore = hasLimit ? offset + page.length < total : false;
+
   return {
-    posts: filtered,
-    total: filtered.length,
-    hasMore: false,
+    posts: page,
+    total,
+    hasMore,
     account,
   };
 }
@@ -155,7 +187,12 @@ router.get("/widgets/:id/posts", async (req, res) => {
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
-  return res.json(await buildPostsPayload(widget.id));
+  return res.json(
+    await buildPostsPayload(widget.id, {
+      limit: parseLimit(req.query.limit),
+      offset: parseOffset(req.query.offset),
+    })
+  );
 });
 
 // A fetch result distinguishes a successful call (even with zero posts) from a
