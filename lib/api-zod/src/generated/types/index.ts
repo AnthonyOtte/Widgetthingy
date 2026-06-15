@@ -65,6 +65,7 @@ export * from './settingsConfig';
 export * from './source';
 export * from './sourceInput';
 export * from './sourceInputType';
+export * from './sourceOrderInput';
 export * from './sourceType';
 export * from './styleConfig';
 export * from './styleConfigLoadMoreButton';

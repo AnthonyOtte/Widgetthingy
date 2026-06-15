@@ -36,6 +36,7 @@ import type {
   SearchGooglePlacesParams,
   Source,
   SourceInput,
+  SourceOrderInput,
   Widget,
   WidgetConfig,
   WidgetInput
@@ -942,6 +943,78 @@ export const useRemoveSource = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getRemoveSourceMutationOptions(options));
+    }
+
+export const getReorderSourcesUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/sources/reorder`
+}
+
+/**
+ * @summary Reorder a widget's sources
+ */
+export const reorderSources = async (id: string,
+    sourceOrderInput: SourceOrderInput, options?: RequestInit): Promise<Source[]> => {
+
+  return customFetch<Source[]>(getReorderSourcesUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      sourceOrderInput,)
+  }
+);}
+
+
+
+
+export const getReorderSourcesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderSources>>, TError,{id: string;data: BodyType<SourceOrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderSources>>, TError,{id: string;data: BodyType<SourceOrderInput>}, TContext> => {
+
+const mutationKey = ['reorderSources'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderSources>>, {id: string;data: BodyType<SourceOrderInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reorderSources(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderSourcesMutationResult = NonNullable<Awaited<ReturnType<typeof reorderSources>>>
+    export type ReorderSourcesMutationBody = BodyType<SourceOrderInput>
+    export type ReorderSourcesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Reorder a widget's sources
+ */
+export const useReorderSources = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderSources>>, TError,{id: string;data: BodyType<SourceOrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reorderSources>>,
+        TError,
+        {id: string;data: BodyType<SourceOrderInput>},
+        TContext
+      > => {
+      return useMutation(getReorderSourcesMutationOptions(options));
     }
 
 export const getGetWidgetAccountUrl = (id: string,) => {

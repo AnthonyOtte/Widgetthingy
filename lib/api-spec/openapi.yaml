@@ -246,6 +246,33 @@ paths:
         "204":
           description: Deleted
 
+  /widgets/{id}/sources/reorder:
+    put:
+      operationId: reorderSources
+      tags: [sources]
+      summary: Reorder a widget's sources
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceOrderInput"
+      responses:
+        "200":
+          description: Reordered sources list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Source"
+
   /widgets/{id}/account:
     get:
       operationId: getWidgetAccount
@@ -634,6 +661,15 @@ components:
           enum: [account, hashtag]
         value:
           type: string
+
+    SourceOrderInput:
+      type: object
+      required: [sourceIds]
+      properties:
+        sourceIds:
+          type: array
+          items:
+            type: string
 
     FiltersConfig:
       type: object

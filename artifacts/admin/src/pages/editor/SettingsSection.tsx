@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Check, AlertCircle } from "lucide-react";
 
 interface SettingsSectionProps {
   config: any;
@@ -24,10 +26,23 @@ const LANGUAGES = [
   { value: "zh", label: "Chinese" },
 ];
 
+function validateJs(js: string): { ok: boolean; message: string } {
+  const text = js.trim();
+  if (!text) return { ok: true, message: "No custom JavaScript to validate." };
+  try {
+    // Parse-only: checks syntax without executing the code.
+    new Function(text);
+    return { ok: true, message: "JavaScript syntax is valid." };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : "Syntax error." };
+  }
+}
+
 export function SettingsSection({ config, onChange, widgetId }: SettingsSectionProps) {
   const settings = config?.settings ?? {};
   const filters = config?.filters ?? {};
   const [subPage, setSubPage] = useState<"main" | "filters" | "sorting" | "js">("main");
+  const [jsValidation, setJsValidation] = useState<{ ok: boolean; message: string } | null>(null);
   const [showKeyword, setShowKeyword] = useState<"show" | "hide">("show");
   const [keyword, setKeyword] = useState("");
 
@@ -160,8 +175,24 @@ export function SettingsSection({ config, onChange, widgetId }: SettingsSectionP
             className="font-mono text-sm min-h-[200px]"
             placeholder="// Your code here"
             value={settings.customJs ?? ""}
-            onChange={(e) => set("customJs", e.target.value)}
+            onChange={(e) => { set("customJs", e.target.value); setJsValidation(null); }}
           />
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setJsValidation(validateJs(settings.customJs ?? ""))}
+            >
+              Validate
+            </Button>
+            {jsValidation && (
+              <span className={`flex items-center gap-1 text-xs ${jsValidation.ok ? "text-green-600" : "text-destructive"}`}>
+                {jsValidation.ok ? <Check className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
+                {jsValidation.message}
+              </span>
+            )}
+          </div>
         </div>
       </SubPageWrapper>
     );

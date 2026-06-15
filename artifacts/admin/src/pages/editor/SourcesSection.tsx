@@ -6,6 +6,7 @@ import {
   useListSources,
   useAddSource,
   useRemoveSource,
+  useReorderSources,
   getListSourcesQueryKey,
   getGetWidgetQueryKey,
   getGetWidgetAccountQueryKey,
@@ -16,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Trash2, Plus, Hash, User, ExternalLink } from "lucide-react";
+import { Trash2, Plus, Hash, User, ExternalLink, ChevronUp, ChevronDown, GripVertical } from "lucide-react";
 
 export function SourcesSection() {
   const { id } = useParams<{ id: string }>();
@@ -26,6 +27,7 @@ export function SourcesSection() {
   const { data: sources = [] } = useListSources(id!, { query: { enabled: !!id, queryKey: getListSourcesQueryKey(id!) } });
   const addSource = useAddSource();
   const removeSource = useRemoveSource();
+  const reorderSources = useReorderSources();
 
   const [sourceType, setSourceType] = useState<"account" | "hashtag">("account");
   const [sourceValue, setSourceValue] = useState("");
@@ -48,6 +50,17 @@ export function SourcesSection() {
   const handleRemove = (sourceId: string) => {
     removeSource.mutate(
       { id: id!, sourceId },
+      { onSuccess: () => qc.invalidateQueries({ queryKey: getListSourcesQueryKey(id!) }) }
+    );
+  };
+
+  const handleMove = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= sources.length) return;
+    const ids = sources.map((s) => s.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    reorderSources.mutate(
+      { id: id!, data: { sourceIds: ids } },
       { onSuccess: () => qc.invalidateQueries({ queryKey: getListSourcesQueryKey(id!) }) }
     );
   };
@@ -162,8 +175,29 @@ export function SourcesSection() {
           <p className="text-sm text-muted-foreground mb-3">No sources added yet. Posts will come from the connected account feed.</p>
         ) : (
           <div className="space-y-2 mb-4">
-            {sources.map((source) => (
-              <div key={source.id} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card">
+            {sources.map((source, index) => (
+              <div key={source.id} className="flex items-center gap-2 p-3 rounded-lg border border-border bg-card">
+                <div className="flex flex-col flex-shrink-0 -my-1">
+                  <button
+                    type="button"
+                    aria-label="Move source up"
+                    disabled={index === 0 || reorderSources.isPending}
+                    onClick={() => handleMove(index, -1)}
+                    className="text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground transition-colors"
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Move source down"
+                    disabled={index === sources.length - 1 || reorderSources.isPending}
+                    onClick={() => handleMove(index, 1)}
+                    className="text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground transition-colors"
+                  >
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <GripVertical className="h-4 w-4 text-muted-foreground/40 flex-shrink-0" />
                 <div className="flex-shrink-0 w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center">
                   {source.type === "account" ? (
                     <User className="h-3.5 w-3.5 text-primary" />

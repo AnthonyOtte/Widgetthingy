@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Check, AlertCircle } from "lucide-react";
 
 interface StyleSectionProps {
   config: any;
@@ -21,6 +23,22 @@ const PALETTE = [
   "#00ced1", "#4682b4", "#1e90ff", "#00bfff", "#87ceeb", "#7fffd4", "#adff2f", "#ffff00",
   "#ffa500", "#ff6347", "#ff69b4", "#da70d6", "#ee82ee", "#dda0dd", "#d8bfd8", "#c71585",
 ];
+
+function validateCss(css: string): { ok: boolean; message: string } {
+  const text = css.trim();
+  if (!text) return { ok: true, message: "No custom CSS to validate." };
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth < 0) return { ok: false, message: "Unbalanced braces: unexpected '}'." };
+    }
+  }
+  if (depth !== 0) return { ok: false, message: "Unbalanced braces: missing '}'." };
+  if (!text.includes("{")) return { ok: false, message: "No CSS rules found." };
+  return { ok: true, message: "CSS looks valid." };
+}
 
 function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
@@ -77,6 +95,7 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
 export function StyleSection({ config, onChange }: StyleSectionProps) {
   const style = config?.style ?? {};
   const [subPage, setSubPage] = useState<"main" | "postStyle" | "loadMore" | "popup" | "css">("main");
+  const [cssValidation, setCssValidation] = useState<{ ok: boolean; message: string } | null>(null);
 
   const set = (path: string, value: any) => onChange(`style.${path}`, value);
 
@@ -128,8 +147,24 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
             className="font-mono text-sm min-h-[200px]"
             placeholder=".instawidget { ... }"
             value={style.customCss ?? ""}
-            onChange={(e) => set("customCss", e.target.value)}
+            onChange={(e) => { set("customCss", e.target.value); setCssValidation(null); }}
           />
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setCssValidation(validateCss(style.customCss ?? ""))}
+            >
+              Validate
+            </Button>
+            {cssValidation && (
+              <span className={`flex items-center gap-1 text-xs ${cssValidation.ok ? "text-green-600" : "text-destructive"}`}>
+                {cssValidation.ok ? <Check className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
+                {cssValidation.message}
+              </span>
+            )}
+          </div>
         </div>
       </SubPageWrapper>
     );

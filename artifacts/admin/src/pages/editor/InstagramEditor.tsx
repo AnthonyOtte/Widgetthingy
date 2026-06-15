@@ -2,10 +2,8 @@ import { useState, useCallback, useEffect } from "react";
 import {
   useGetWidgetConfig,
   useUpdateWidgetConfig,
-  useFetchWidgetPosts,
   getGetWidgetQueryKey,
   getGetWidgetConfigQueryKey,
-  getFetchWidgetPostsQueryKey,
   type Widget,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -93,23 +91,16 @@ export function InstagramEditor({ widget }: { widget: Widget }) {
       saved={saved}
       embedCode={embedCode}
       preview={
-        <div className="bg-card rounded-xl shadow-md border border-border overflow-hidden">
-          <div className="p-4 border-b border-border/50">
-            <div className="flex items-center gap-3">
-              {widget.accountProfilePic ? (
-                <img src={widget.accountProfilePic} className="w-10 h-10 rounded-full object-cover border border-border" alt="" />
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-muted border border-border flex items-center justify-center text-muted-foreground text-xs">?</div>
-              )}
-              <div>
-                <div className="font-semibold text-sm">{widget.accountUsername ? `@${widget.accountUsername}` : "Not connected"}</div>
-                {activeConfig.layout?.feedTitle && (
-                  <div className="text-xs text-muted-foreground">{activeConfig.layout.feedTitle}</div>
-                )}
-              </div>
-            </div>
+        <div className="bg-white rounded-xl shadow-md border border-border overflow-hidden">
+          <div className="px-3 py-2 border-b border-border/60 bg-muted/30 flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+            <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
+            <span className="ml-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Live widget preview</span>
           </div>
-          <PreviewGrid key={previewKey} widgetId={id} config={activeConfig} />
+          <div className="p-3 min-h-[220px]">
+            <WidgetPreview widgetId={id} previewKey={previewKey} />
+          </div>
         </div>
       }
     >
@@ -122,50 +113,21 @@ export function InstagramEditor({ widget }: { widget: Widget }) {
   );
 }
 
-function PreviewGrid({ widgetId, config }: { widgetId: string; config: any }) {
-  const { data, isLoading } = useFetchWidgetPosts(widgetId, { query: { enabled: !!widgetId, queryKey: getFetchWidgetPostsQueryKey(widgetId) } });
-  const posts = data?.posts ?? [];
-  const cols = config?.layout?.columnsMode === "manual" ? (config?.layout?.columns ?? 3) : 3;
-  const rows = config?.layout?.rows ?? 2;
-  const maxPosts = cols * rows;
-  const displayPosts = posts.slice(0, maxPosts);
-  const aspectRatio = config?.post?.aspectRatio === "4:5" ? "aspect-[4/5]" : "aspect-square";
-
-  if (isLoading) {
-    return (
-      <div className="p-4">
-        <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-          {Array.from({ length: maxPosts }).map((_, i) => (
-            <div key={i} className={`${aspectRatio} bg-muted animate-pulse rounded-sm`} />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (displayPosts.length === 0) {
-    return (
-      <div className="p-8 text-center">
-        <p className="text-sm text-muted-foreground">No posts to preview.</p>
-        <p className="text-xs text-muted-foreground mt-1">Connect an Instagram account in the Sources tab.</p>
-      </div>
-    );
-  }
+// Renders the REAL embedded widget inside an isolated iframe, exactly as a
+// customer embeds it on their own page: a <script src=".../api/widget.js"
+// data-widget-id> tag. The iframe sandboxes the widget from the admin DOM and
+// React's lifecycle, so the bundle's whole-document script scan only ever sees
+// this one widget. Remounting on previewKey (bumped on save) guarantees a clean
+// re-render of the just-published configuration with no leaked state.
+function WidgetPreview({ widgetId, previewKey }: { widgetId: string; previewKey: number }) {
+  const srcDoc = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:8px;background:#fff;font-family:system-ui,-apple-system,sans-serif;}</style></head><body><script src="${window.location.origin}/api/widget.js" data-widget-id="${widgetId}"></script></body></html>`;
 
   return (
-    <div className="p-4">
-      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-        {displayPosts.map((post: any) => (
-          <div key={post.id} className={`${aspectRatio} relative overflow-hidden rounded-sm bg-muted group`}>
-            {post.mediaUrl && <img src={post.mediaUrl} alt={post.caption ?? ""} className="w-full h-full object-cover" />}
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <div className="text-white text-center text-xs p-2">
-                {post.likeCount != null && <div>{post.likeCount} likes</div>}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+    <iframe
+      key={previewKey}
+      title="Live widget preview"
+      srcDoc={srcDoc}
+      className="w-full h-[440px] border-0 bg-white"
+    />
   );
 }

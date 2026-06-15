@@ -1,6 +1,6 @@
 import { useListWidgets, useCreateWidget, useDeleteWidget, useLogout, getGetAuthSessionQueryKey } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
-import { Plus, Settings2, Trash2, Code2, Instagram, Star, MapPin, LayoutGrid, LogOut, Linkedin, Users } from "lucide-react";
+import { Plus, Settings2, Trash2, Code2, Instagram, Star, MapPin, LayoutGrid, LogOut, Linkedin, Users, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +42,8 @@ export function WidgetList() {
   const [newWidgetName, setNewWidgetName] = useState("");
   const [newWidgetType, setNewWidgetType] = useState<WidgetKind>("instagram");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyFailedId, setCopyFailedId] = useState<string | null>(null);
 
   const handleCreate = () => {
     if (!newWidgetName.trim()) return;
@@ -69,6 +71,32 @@ export function WidgetList() {
         },
       }
     );
+  };
+
+  const handleCopyEmbed = async (widgetId: string) => {
+    const code = `<script src="${window.location.origin}/api/widget.js" data-widget-id="${widgetId}"></script>`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        // Fallback for non-secure contexts / older browsers without the async
+        // Clipboard API.
+        const ta = document.createElement("textarea");
+        ta.value = code;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (!ok) throw new Error("copy command rejected");
+      }
+      setCopiedId(widgetId);
+      setTimeout(() => setCopiedId((c) => (c === widgetId ? null : c)), 2000);
+    } catch {
+      setCopyFailedId(widgetId);
+      setTimeout(() => setCopyFailedId((c) => (c === widgetId ? null : c)), 2500);
+    }
   };
 
   return (
@@ -296,10 +324,18 @@ export function WidgetList() {
                         <Settings2 className="mr-2 h-4 w-4" /> Configure
                       </Link>
                     </Button>
-                    <Button variant="secondary" className="flex-1" asChild>
-                      <Link href={`/widgets/${widget.id}`}>
-                        <Code2 className="mr-2 h-4 w-4" /> Embed
-                      </Link>
+                    <Button
+                      variant="secondary"
+                      className="flex-1"
+                      onClick={() => handleCopyEmbed(widget.id)}
+                    >
+                      {copiedId === widget.id ? (
+                        <><Check className="mr-2 h-4 w-4" /> Copied!</>
+                      ) : copyFailedId === widget.id ? (
+                        <><Code2 className="mr-2 h-4 w-4" /> Copy failed</>
+                      ) : (
+                        <><Code2 className="mr-2 h-4 w-4" /> Embed</>
+                      )}
                     </Button>
                   </CardFooter>
                 </Card>

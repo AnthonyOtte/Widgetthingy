@@ -438,6 +438,10 @@ export interface SourceInput {
   value: string;
 }
 
+export interface SourceOrderInput {
+  sourceIds: string[];
+}
+
 export interface InstagramAccount {
   username: string;
   /** @nullable */

@@ -795,6 +795,26 @@ export const RemoveSourceParams = zod.object({
 
 
 /**
+ * @summary Reorder a widget's sources
+ */
+export const ReorderSourcesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ReorderSourcesBody = zod.object({
+  "sourceIds": zod.array(zod.string())
+})
+
+export const ReorderSourcesResponseItem = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['account', 'hashtag']),
+  "value": zod.string(),
+  "position": zod.number().optional()
+})
+export const ReorderSourcesResponse = zod.array(ReorderSourcesResponseItem)
+
+
+/**
  * @summary Get connected Instagram account for a widget
  */
 export const GetWidgetAccountParams = zod.object({

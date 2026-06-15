@@ -3,4 +3,5 @@
 - [Facebook OG scraping 403](facebook-og-scraping.md) — FB debugger 403+empty-body = Replit edge blocks FB's external IP at origin; fix is keep apex PROXIED through Cloudflare (DNS-only is harmful); workspace origin-curl is misleading (trusted internal IP)
 - [Feed cache refresh](feed-cache-refresh.md) — feeds stale-refresh upstream data on public reads; replace caches atomically (transaction) or via onConflict, never bare delete+loop-insert
 - [Widget platform security & CORS](widget-security.md) — admin session-cookie auth + per-path CORS + Origin CSRF guard; Replit proxy rewrites SameSite & needs Secure cookies
+- [Widget preview isolation](widget-preview-isolation.md) — admin previews of the embed must use an isolated iframe; widget.js init() scans the whole document & isn't idempotent
 - [Widget render isolation & feed pagination](widget-render-isolation.md) — IG renders in Shadow DOM, popup in body-level shadow portal; maxPosts-capped offset/limit paging; Load More fetches from API (grid+slider)
