@@ -4,6 +4,7 @@ import { widgetsTable, widgetConfigsTable } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { buildPostsPayload } from "./posts";
 import { buildReviewsPayload } from "./google";
+import { buildLinkedinPayload } from "./linkedin";
 import { defaultConfigForType } from "./widgets";
 
 const router = Router();
@@ -33,6 +34,17 @@ router.get("/widgets/:id/feed", async (req, res) => {
       config,
       items: payload.reviews,
       meta: { place: payload.place },
+      total: payload.total,
+    });
+  }
+
+  if (widget.type === "linkedin") {
+    const payload = await buildLinkedinPayload(widget.id);
+    return res.json({
+      type: widget.type,
+      config,
+      items: payload.posts,
+      meta: { company: payload.company },
       total: payload.total,
     });
   }

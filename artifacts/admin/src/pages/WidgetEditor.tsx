@@ -4,6 +4,7 @@ import { Loader2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InstagramEditor } from "./editor/InstagramEditor";
 import { GoogleReviewsEditor } from "./editor/GoogleReviewsEditor";
+import { LinkedinEditor } from "./editor/LinkedinEditor";
 
 export function WidgetEditor() {
   const { id } = useParams<{ id: string }>();
@@ -30,9 +31,7 @@ export function WidgetEditor() {
     );
   }
 
-  return widget.type === "google_reviews" ? (
-    <GoogleReviewsEditor widget={widget} />
-  ) : (
-    <InstagramEditor widget={widget} />
-  );
+  if (widget.type === "google_reviews") return <GoogleReviewsEditor widget={widget} />;
+  if (widget.type === "linkedin") return <LinkedinEditor widget={widget} />;
+  return <InstagramEditor widget={widget} />;
 }

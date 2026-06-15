@@ -12,4 +12,5 @@ export type WidgetType = typeof WidgetType[keyof typeof WidgetType];
 export const WidgetType = {
   instagram: 'instagram',
   google_reviews: 'google_reviews',
+  linkedin: 'linkedin',
 } as const;

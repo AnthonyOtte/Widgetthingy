@@ -24,4 +24,11 @@ export interface Widget {
   placeRating?: number | null;
   /** @nullable */
   placeReviewCount?: number | null;
+  linkedinConnected?: boolean;
+  /** @nullable */
+  linkedinName?: string | null;
+  /** @nullable */
+  linkedinFollowerCount?: number | null;
+  /** @nullable */
+  linkedinLogoUrl?: string | null;
 }

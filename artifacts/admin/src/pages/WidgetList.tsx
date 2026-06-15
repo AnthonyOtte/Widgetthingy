@@ -1,6 +1,6 @@
 import { useListWidgets, useCreateWidget, useDeleteWidget, useLogout, getGetAuthSessionQueryKey } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
-import { Plus, Settings2, Trash2, Code2, Instagram, Star, MapPin, LayoutGrid, LogOut } from "lucide-react";
+import { Plus, Settings2, Trash2, Code2, Instagram, Star, MapPin, LayoutGrid, LogOut, Linkedin, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,11 +12,12 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListWidgetsQueryKey } from "@workspace/api-client-react";
 
-type WidgetKind = "instagram" | "google_reviews";
+type WidgetKind = "instagram" | "google_reviews" | "linkedin";
 
 const TYPE_META: Record<WidgetKind, { label: string; icon: typeof Instagram; placeholder: string }> = {
   instagram: { label: "Instagram", icon: Instagram, placeholder: "e.g., Homepage Footer Feed" },
   google_reviews: { label: "Google Reviews", icon: Star, placeholder: "e.g., Homepage Testimonials" },
+  linkedin: { label: "LinkedIn", icon: Linkedin, placeholder: "e.g., Company Updates Feed" },
 };
 
 export function WidgetList() {
@@ -169,7 +170,8 @@ export function WidgetList() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {widgets?.map((widget) => {
-              const kind: WidgetKind = widget.type === "google_reviews" ? "google_reviews" : "instagram";
+              const kind: WidgetKind =
+                widget.type === "google_reviews" ? "google_reviews" : widget.type === "linkedin" ? "linkedin" : "instagram";
               const meta = TYPE_META[kind];
               const TypeIcon = meta.icon;
               return (
@@ -226,6 +228,40 @@ export function WidgetList() {
                             <div className="flex flex-col">
                               <span className="text-sm font-medium text-muted-foreground">No place connected</span>
                               <span className="text-xs text-muted-foreground">Add a business to start</span>
+                            </div>
+                          </>
+                        )
+                      ) : kind === "linkedin" ? (
+                        widget.linkedinConnected ? (
+                          <>
+                            <div className="h-10 w-10 rounded-lg bg-[#0a66c2]/10 flex items-center justify-center border border-border flex-shrink-0 overflow-hidden">
+                              {widget.linkedinLogoUrl ? (
+                                <img src={widget.linkedinLogoUrl} alt="" className="h-full w-full object-cover" />
+                              ) : (
+                                <Linkedin className="h-5 w-5 text-[#0a66c2]" />
+                              )}
+                            </div>
+                            <div className="flex flex-col overflow-hidden">
+                              <span className="text-sm font-medium text-foreground truncate">{widget.linkedinName}</span>
+                              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                {widget.linkedinFollowerCount != null ? (
+                                  <span className="flex items-center gap-1">
+                                    <Users className="h-3 w-3" /> {widget.linkedinFollowerCount.toLocaleString()} followers
+                                  </span>
+                                ) : (
+                                  <span className="text-green-600 font-medium">Connected</span>
+                                )}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center border border-border flex-shrink-0">
+                              <Linkedin className="h-5 w-5 text-muted-foreground opacity-50" />
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-sm font-medium text-muted-foreground">No profile connected</span>
+                              <span className="text-xs text-muted-foreground">Add a LinkedIn URL to start</span>
                             </div>
                           </>
                         )

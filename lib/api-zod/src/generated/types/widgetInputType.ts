@@ -12,4 +12,5 @@ export type WidgetInputType = typeof WidgetInputType[keyof typeof WidgetInputTyp
 export const WidgetInputType = {
   instagram: 'instagram',
   google_reviews: 'google_reviews',
+  linkedin: 'linkedin',
 } as const;

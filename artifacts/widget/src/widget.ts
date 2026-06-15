@@ -125,11 +125,79 @@
     settings?: { language?: string };
   }
 
+  interface LinkedinPostItem {
+    id: string;
+    text: string | null;
+    postUrl: string | null;
+    imageUrl: string | null;
+    videoUrl: string | null;
+    authorName: string | null;
+    authorAvatarUrl: string | null;
+    likeCount: number | null;
+    commentCount: number | null;
+    repostCount: number | null;
+    relativeTime: string | null;
+    publishedAt: string | null;
+  }
+
+  interface LinkedinCompanyMeta {
+    profileUrl: string;
+    name: string;
+    tagline: string | null;
+    logoUrl: string | null;
+    followerCount: number | null;
+    profileLink: string | null;
+  }
+
+  interface LinkedinConfig {
+    layout?: {
+      type?: "grid" | "list" | "carousel" | "masonry";
+      columns?: number;
+      gap?: string;
+      width?: string;
+      maxPosts?: number;
+      sliderSettings?: { autoplay?: boolean; autoplayInterval?: number; loop?: boolean; arrows?: boolean };
+    };
+    header?: {
+      show?: boolean;
+      showLogo?: boolean;
+      showName?: boolean;
+      showTagline?: boolean;
+      showFollowers?: boolean;
+      showFollowButton?: boolean;
+      title?: string;
+    };
+    post?: {
+      elements?: {
+        authorAvatar?: boolean;
+        authorName?: boolean;
+        date?: boolean;
+        text?: boolean;
+        media?: boolean;
+        likes?: boolean;
+        comments?: boolean;
+        reposts?: boolean;
+        linkedinLogo?: boolean;
+      };
+      textMaxLength?: number;
+      clickAction?: "linkedin" | "none";
+    };
+    style?: {
+      colorScheme?: "light" | "dark";
+      bgColor?: string;
+      textColor?: string;
+      accentColor?: string;
+      borderColor?: string;
+      customCss?: string;
+    };
+    settings?: { showBranding?: boolean };
+  }
+
   interface Feed {
-    type: "instagram" | "google_reviews";
-    config: (InstagramConfig & { google?: GoogleConfig }) | null;
-    items: Post[] | Review[];
-    meta: { account?: Account | null; place?: Place | null };
+    type: "instagram" | "google_reviews" | "linkedin";
+    config: (InstagramConfig & { google?: GoogleConfig; linkedin?: LinkedinConfig }) | null;
+    items: Post[] | Review[] | LinkedinPostItem[];
+    meta: { account?: Account | null; place?: Place | null; company?: LinkedinCompanyMeta | null };
     total: number;
   }
 
@@ -660,6 +728,253 @@
     }
   }
 
+  // -------------------------------------------------- linkedin rendering ----
+  function linkedinLogo(size: number): HTMLElement {
+    const span = el("span", { display: "inline-flex", flex: "0 0 auto", lineHeight: "0" });
+    span.innerHTML =
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">` +
+      `<rect width="24" height="24" rx="4" fill="#0a66c2"/>` +
+      `<path fill="#fff" d="M7.2 9.6H4.8V19h2.4V9.6zM6 8.4a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8zM19.2 19h-2.4v-4.6c0-1.1-.4-1.8-1.4-1.8-.8 0-1.2.5-1.4 1-.1.2-.1.5-.1.7V19H11.5s.03-7.6 0-9.4h2.4v1.3c.3-.5.9-1.2 2.2-1.2 1.6 0 2.9 1 2.9 3.3V19z"/>` +
+      `</svg>`;
+    return span;
+  }
+
+  function linkedinPostCard(p: LinkedinPostItem, lcfg: LinkedinConfig, company: LinkedinCompanyMeta | null): HTMLElement {
+    const style = lcfg.style ?? {};
+    const post = lcfg.post ?? {};
+    const elements = post.elements ?? {};
+    const dark = style.colorScheme === "dark";
+    const bg = style.bgColor ?? (dark ? "#1f1f1f" : "#ffffff");
+    const fg = style.textColor ?? (dark ? "#f1f1f1" : "#1a1a1a");
+    const accent = style.accentColor ?? "#0a66c2";
+    const borderColor = style.borderColor ?? (dark ? "rgba(255,255,255,0.12)" : "#e0e0e0");
+    const muted = dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)";
+
+    const clickable = post.clickAction !== "none" && !!p.postUrl;
+    const wrap = el("div", {
+      background: bg, color: fg, border: `1px solid ${borderColor}`,
+      borderRadius: "12px", padding: "16px", boxSizing: "border-box",
+      display: "flex", flexDirection: "column", gap: "10px",
+      cursor: clickable ? "pointer" : "default",
+    });
+    if (clickable) {
+      wrap.addEventListener("click", (e) => {
+        if ((e.target as HTMLElement).closest("a,button")) return;
+        window.open(p.postUrl!, "_blank", "noopener");
+      });
+    }
+
+    const top = el("div", { display: "flex", alignItems: "center", gap: "10px" });
+    const authorName = p.authorName ?? company?.name ?? "";
+    if (elements.authorAvatar !== false) {
+      const avatarUrl = p.authorAvatarUrl ?? company?.logoUrl ?? null;
+      if (avatarUrl) {
+        const img = el("img", { width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover", flex: "0 0 auto" });
+        img.src = avatarUrl;
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => { img.replaceWith(avatarInitial(authorName || "?", 40, accent)); };
+        top.appendChild(img);
+      } else {
+        top.appendChild(avatarInitial(authorName || "?", 40, accent));
+      }
+    }
+    const nameWrap = el("div", { display: "flex", flexDirection: "column", minWidth: "0", flex: "1" });
+    if (elements.authorName !== false && authorName) {
+      nameWrap.appendChild(el("span", { fontWeight: "600", fontSize: "14px", lineHeight: "1.2", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, authorName));
+    }
+    if (elements.date !== false && p.relativeTime) {
+      nameWrap.appendChild(el("span", { fontSize: "12px", color: muted, marginTop: "2px" }, p.relativeTime));
+    }
+    top.appendChild(nameWrap);
+    if (elements.linkedinLogo !== false) top.appendChild(linkedinLogo(22));
+    wrap.appendChild(top);
+
+    if (elements.text !== false && p.text) {
+      const maxLen = post.textMaxLength ?? 280;
+      const full = p.text;
+      const needsTruncate = full.length > maxLen;
+      const para = el("p", { fontSize: "14px", lineHeight: "1.55", margin: "0", whiteSpace: "pre-wrap", color: fg });
+      para.textContent = needsTruncate ? full.slice(0, maxLen).trimEnd() + "… " : full;
+      wrap.appendChild(para);
+      if (needsTruncate) {
+        const more = el("button", {
+          background: "transparent", border: "none", color: accent, cursor: "pointer",
+          fontSize: "13px", fontWeight: "600", padding: "0", textAlign: "left", alignSelf: "flex-start",
+        }, "Read more");
+        let expanded = false;
+        more.addEventListener("click", (e) => {
+          e.stopPropagation();
+          expanded = !expanded;
+          para.textContent = expanded ? full + " " : full.slice(0, maxLen).trimEnd() + "… ";
+          more.textContent = expanded ? "Show less" : "Read more";
+        });
+        wrap.appendChild(more);
+      }
+    }
+
+    if (elements.media !== false && p.imageUrl) {
+      const img = el("img", { width: "100%", borderRadius: "8px", objectFit: "cover", maxHeight: "320px", display: "block" });
+      img.src = p.imageUrl;
+      img.referrerPolicy = "no-referrer";
+      img.loading = "lazy";
+      img.onerror = () => img.remove();
+      wrap.appendChild(img);
+    }
+
+    const stats = el("div", { display: "flex", gap: "16px", fontSize: "13px", color: muted, marginTop: "2px" });
+    if (elements.likes !== false && p.likeCount != null) stats.appendChild(el("span", {}, `👍 ${p.likeCount.toLocaleString()}`));
+    if (elements.comments !== false && p.commentCount != null) stats.appendChild(el("span", {}, `💬 ${p.commentCount.toLocaleString()}`));
+    if (elements.reposts !== false && p.repostCount != null) stats.appendChild(el("span", {}, `🔁 ${p.repostCount.toLocaleString()}`));
+    if (stats.childElementCount > 0) wrap.appendChild(stats);
+
+    return wrap;
+  }
+
+  function linkedinHeader(company: LinkedinCompanyMeta, lcfg: LinkedinConfig): HTMLElement {
+    const header = lcfg.header ?? {};
+    const style = lcfg.style ?? {};
+    const dark = style.colorScheme === "dark";
+    const fg = style.textColor ?? (dark ? "#f1f1f1" : "#1a1a1a");
+    const accent = style.accentColor ?? "#0a66c2";
+    const muted = dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)";
+
+    const bar = el("div", {
+      display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap",
+      marginBottom: "16px", color: fg,
+    });
+
+    if (header.showLogo !== false) {
+      if (company.logoUrl) {
+        const img = el("img", { width: "44px", height: "44px", borderRadius: "8px", objectFit: "cover", flex: "0 0 auto" });
+        img.src = company.logoUrl;
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => { img.replaceWith(linkedinLogo(34)); };
+        bar.appendChild(img);
+      } else {
+        bar.appendChild(linkedinLogo(34));
+      }
+    }
+
+    const left = el("div", { display: "flex", flexDirection: "column", gap: "2px", minWidth: "0", flex: "1" });
+    if (header.showName !== false) {
+      left.appendChild(el("span", { fontSize: "15px", fontWeight: "700", lineHeight: "1.2", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, header.title || company.name));
+    }
+    const sub = el("div", { display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: muted });
+    if (header.showTagline !== false && company.tagline) {
+      sub.appendChild(el("span", { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, company.tagline));
+    }
+    if (header.showFollowers !== false && company.followerCount != null) {
+      sub.appendChild(el("span", { flex: "0 0 auto" }, `${company.followerCount.toLocaleString()} followers`));
+    }
+    if (sub.childElementCount > 0) left.appendChild(sub);
+    bar.appendChild(left);
+
+    if (header.showFollowButton !== false) {
+      const link = company.profileLink || company.profileUrl;
+      if (link) {
+        const a = el("a", {
+          display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 16px",
+          background: accent, color: "#fff", borderRadius: "999px", fontSize: "13px",
+          fontWeight: "600", textDecoration: "none", marginLeft: "auto", flex: "0 0 auto",
+        }, "+ Follow");
+        a.href = link;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        bar.appendChild(a);
+      }
+    }
+
+    return bar;
+  }
+
+  function renderLinkedin(el2: HTMLElement, feed: Feed) {
+    const lcfg: LinkedinConfig = feed.config?.linkedin ?? {};
+    const company = feed.meta.company ?? null;
+    const layout = lcfg.layout ?? {};
+    const style = lcfg.style ?? {};
+    const dark = style.colorScheme === "dark";
+
+    if (!company) {
+      el2.appendChild(el("div", { textAlign: "center", padding: "40px", color: "#999", fontSize: "14px" }, "No LinkedIn profile connected yet."));
+      return;
+    }
+
+    if (lcfg.header?.show !== false) {
+      el2.appendChild(linkedinHeader(company, lcfg));
+    }
+
+    let posts = (feed.items as LinkedinPostItem[]).slice();
+    const max = layout.maxPosts ?? 9;
+    if (max > 0) posts = posts.slice(0, max);
+
+    if (posts.length === 0) {
+      el2.appendChild(el("div", { textAlign: "center", padding: "24px", color: dark ? "rgba(255,255,255,0.5)" : "#999", fontSize: "14px" }, "No posts to display."));
+    } else {
+      const gap = layout.gap ?? "16px";
+      const type = layout.type ?? "grid";
+
+      if (type === "carousel") {
+        const track = el("div", {
+          display: "flex", gap, overflowX: "auto", scrollSnapType: "x mandatory",
+          paddingBottom: "8px", scrollBehavior: "smooth",
+        });
+        for (const p of posts) {
+          const card = linkedinPostCard(p, lcfg, company);
+          card.style.cssText += css({ flex: "0 0 320px", maxWidth: "320px", scrollSnapAlign: "start" });
+          track.appendChild(card);
+        }
+        el2.appendChild(track);
+        if (layout.sliderSettings?.arrows !== false && posts.length > 1) {
+          const nav = el("div", { display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "10px" });
+          const accent = style.accentColor ?? "#0a66c2";
+          const mk = (label: string, dir: number) => {
+            const b = el("button", {
+              width: "34px", height: "34px", borderRadius: "50%", border: `1px solid ${accent}`,
+              background: "transparent", color: accent, cursor: "pointer", fontSize: "16px", lineHeight: "1",
+            }, label);
+            b.addEventListener("click", () => track.scrollBy({ left: dir * 340, behavior: "smooth" }));
+            return b;
+          };
+          nav.appendChild(mk("‹", -1));
+          nav.appendChild(mk("›", 1));
+          el2.appendChild(nav);
+        }
+      } else if (type === "list") {
+        const list = el("div", { display: "flex", flexDirection: "column", gap, width: layout.width ?? "100%" });
+        for (const p of posts) list.appendChild(linkedinPostCard(p, lcfg, company));
+        el2.appendChild(list);
+      } else if (type === "masonry") {
+        const cols = Math.max(1, layout.columns ?? 3);
+        const masonry = el("div", { columnCount: String(cols), columnGap: gap, width: layout.width ?? "100%" });
+        for (const p of posts) {
+          const card = linkedinPostCard(p, lcfg, company);
+          card.style.cssText += css({ breakInside: "avoid", marginBottom: gap, width: "100%" });
+          masonry.appendChild(card);
+        }
+        el2.appendChild(masonry);
+      } else {
+        const cols = Math.max(1, layout.columns ?? 3);
+        const grid = el("div", {
+          display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+          gap, width: layout.width ?? "100%",
+        });
+        for (const p of posts) grid.appendChild(linkedinPostCard(p, lcfg, company));
+        el2.appendChild(grid);
+      }
+    }
+
+    if (lcfg.settings?.showBranding !== false) {
+      const brandMuted = dark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)";
+      el2.appendChild(el("div", { textAlign: "center", fontSize: "11px", color: brandMuted, marginTop: "12px" }, "Powered by widgetthingy"));
+    }
+
+    if (style.customCss) {
+      const s = document.createElement("style");
+      s.textContent = style.customCss;
+      document.head.appendChild(s);
+    }
+  }
+
   // ------------------------------------------------------------- bootstrap --
   async function renderWidget(container: HTMLElement, widgetId: string) {
     container.innerHTML = "";
@@ -675,6 +990,8 @@
       container.innerHTML = "";
       if (feed.type === "google_reviews") {
         renderGoogleReviews(container, feed);
+      } else if (feed.type === "linkedin") {
+        renderLinkedin(container, feed);
       } else {
         renderInstagram(container, feed);
       }

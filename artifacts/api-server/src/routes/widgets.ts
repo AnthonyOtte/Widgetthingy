@@ -5,6 +5,7 @@ import {
   widgetConfigsTable,
   instagramAccountsTable,
   googlePlacesTable,
+  linkedinCompanyTable,
   type WidgetType,
 } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
@@ -12,11 +13,12 @@ import { nanoid } from "nanoid";
 
 const router = Router();
 
-const WIDGET_TYPES = ["instagram", "google_reviews"] as const;
+const WIDGET_TYPES = ["instagram", "google_reviews", "linkedin"] as const;
 
 type WidgetRow = typeof widgetsTable.$inferSelect;
 type AcctRow = typeof instagramAccountsTable.$inferSelect;
 type PlaceRow = typeof googlePlacesTable.$inferSelect;
+type LinkedinRow = typeof linkedinCompanyTable.$inferSelect;
 
 // A single response shape for every widget, carrying the discriminating `type`
 // plus connection summaries for whichever source applies. The admin branches on
@@ -24,7 +26,8 @@ type PlaceRow = typeof googlePlacesTable.$inferSelect;
 function widgetResponse(
   widget: WidgetRow,
   acct?: AcctRow | null,
-  place?: PlaceRow | null
+  place?: PlaceRow | null,
+  linkedin?: LinkedinRow | null
 ) {
   return {
     id: widget.id,
@@ -38,6 +41,10 @@ function widgetResponse(
     placeName: place?.name ?? null,
     placeRating: place?.rating ?? null,
     placeReviewCount: place?.userRatingsTotal ?? null,
+    linkedinConnected: !!linkedin,
+    linkedinName: linkedin?.name ?? null,
+    linkedinFollowerCount: linkedin?.followerCount ?? null,
+    linkedinLogoUrl: linkedin?.logoUrl ?? null,
   };
 }
 
@@ -59,8 +66,15 @@ router.get("/widgets", async (_req, res) => {
       .from(googlePlacesTable)
       .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
 
+    const linkedinMap = await db
+      .select()
+      .from(linkedinCompanyTable)
+      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
+
     res.json(
-      widgets.map((w) => widgetResponse(w, accountMap[w.id], placeMap[w.id]))
+      widgets.map((w) =>
+        widgetResponse(w, accountMap[w.id], placeMap[w.id], linkedinMap[w.id])
+      )
     );
   } catch (err) {
     res.status(500).json({ error: "Failed to list widgets" });
@@ -108,7 +122,7 @@ router.get("/widgets/:id", async (req, res) => {
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
-  const [acct, place] = await Promise.all([
+  const [acct, place, linkedin] = await Promise.all([
     db
       .select()
       .from(instagramAccountsTable)
@@ -121,9 +135,15 @@ router.get("/widgets/:id", async (req, res) => {
       .where(eq(googlePlacesTable.widgetId, widget.id))
       .limit(1)
       .then((r) => r[0]),
+    db
+      .select()
+      .from(linkedinCompanyTable)
+      .where(eq(linkedinCompanyTable.widgetId, widget.id))
+      .limit(1)
+      .then((r) => r[0]),
   ]);
 
-  return res.json(widgetResponse(widget, acct, place));
+  return res.json(widgetResponse(widget, acct, place, linkedin));
 });
 
 // PUT /widgets/:id - update name
@@ -141,7 +161,7 @@ router.put("/widgets/:id", async (req, res) => {
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
-  const [acct, place] = await Promise.all([
+  const [acct, place, linkedin] = await Promise.all([
     db
       .select()
       .from(instagramAccountsTable)
@@ -154,9 +174,15 @@ router.put("/widgets/:id", async (req, res) => {
       .where(eq(googlePlacesTable.widgetId, widget.id))
       .limit(1)
       .then((r) => r[0]),
+    db
+      .select()
+      .from(linkedinCompanyTable)
+      .where(eq(linkedinCompanyTable.widgetId, widget.id))
+      .limit(1)
+      .then((r) => r[0]),
   ]);
 
-  return res.json(widgetResponse(widget, acct, place));
+  return res.json(widgetResponse(widget, acct, place, linkedin));
 });
 
 // DELETE /widgets/:id
@@ -249,7 +275,9 @@ router.get("/widgets/:id/account", async (req, res) => {
 });
 
 export function defaultConfigForType(type: WidgetType) {
-  return type === "google_reviews" ? defaultGoogleConfig() : defaultInstagramConfig();
+  if (type === "google_reviews") return defaultGoogleConfig();
+  if (type === "linkedin") return defaultLinkedinConfig();
+  return defaultInstagramConfig();
 }
 
 function defaultInstagramConfig() {
@@ -351,6 +379,57 @@ function defaultGoogleConfig() {
         customCss: "",
       },
       settings: { language: "en" },
+    },
+  };
+}
+
+// LinkedIn config is namespaced under `linkedin` (same reasoning as `google`):
+// its layout/header/post/style never collide with the Instagram config that
+// lives at the top level, keeping a single WidgetConfig type unambiguous.
+function defaultLinkedinConfig() {
+  return {
+    linkedin: {
+      layout: {
+        type: "grid", // grid | list | carousel | masonry
+        columns: 3,
+        gap: "16px",
+        width: "100%",
+        maxPosts: 9,
+        sliderSettings: { autoplay: false, autoplayInterval: 4000, loop: true, arrows: true },
+      },
+      header: {
+        show: true,
+        showLogo: true,
+        showName: true,
+        showTagline: true,
+        showFollowers: true,
+        showFollowButton: true,
+        title: "",
+      },
+      post: {
+        elements: {
+          authorAvatar: true,
+          authorName: true,
+          date: true,
+          text: true,
+          media: true,
+          likes: true,
+          comments: true,
+          reposts: true,
+          linkedinLogo: true,
+        },
+        textMaxLength: 280,
+        clickAction: "linkedin", // linkedin | none
+      },
+      style: {
+        colorScheme: "light", // light | dark
+        bgColor: "#ffffff",
+        textColor: "#1a1a1a",
+        accentColor: "#0a66c2", // LinkedIn brand blue
+        borderColor: "#e0e0e0",
+        customCss: "",
+      },
+      settings: { showBranding: true },
     },
   };
 }

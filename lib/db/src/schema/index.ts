@@ -5,3 +5,5 @@ export * from "./widget_configs";
 export * from "./instagram_posts";
 export * from "./google_places";
 export * from "./google_reviews";
+export * from "./linkedin_company";
+export * from "./linkedin_posts";

@@ -25,6 +25,9 @@ import type {
   HealthStatus,
   InstagramAccount,
   InstagramCallbackParams,
+  LinkedinCompany,
+  LinkedinConnectInput,
+  LinkedinResponse,
   LoginInput,
   PlaceConnectInput,
   PlaceSearchResult,
@@ -1386,6 +1389,302 @@ export function useFetchWidgetReviews<TData = Awaited<ReturnType<typeof fetchWid
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getFetchWidgetReviewsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetLinkedinCompanyUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/linkedin`
+}
+
+/**
+ * @summary Get the connected LinkedIn company for a widget
+ */
+export const getLinkedinCompany = async (id: string, options?: RequestInit): Promise<LinkedinCompany> => {
+
+  return customFetch<LinkedinCompany>(getGetLinkedinCompanyUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLinkedinCompanyQueryKey = (id: string,) => {
+    return [
+    `/api/widgets/${id}/linkedin`
+    ] as const;
+    }
+
+
+export const getGetLinkedinCompanyQueryOptions = <TData = Awaited<ReturnType<typeof getLinkedinCompany>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLinkedinCompany>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLinkedinCompanyQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLinkedinCompany>>> = ({ signal }) => getLinkedinCompany(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLinkedinCompany>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetLinkedinCompanyQueryResult = NonNullable<Awaited<ReturnType<typeof getLinkedinCompany>>>
+export type GetLinkedinCompanyQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get the connected LinkedIn company for a widget
+ */
+
+export function useGetLinkedinCompany<TData = Awaited<ReturnType<typeof getLinkedinCompany>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLinkedinCompany>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetLinkedinCompanyQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getConnectLinkedinCompanyUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/linkedin`
+}
+
+/**
+ * @summary Connect a public LinkedIn URL to a widget
+ */
+export const connectLinkedinCompany = async (id: string,
+    linkedinConnectInput: LinkedinConnectInput, options?: RequestInit): Promise<LinkedinCompany> => {
+
+  return customFetch<LinkedinCompany>(getConnectLinkedinCompanyUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      linkedinConnectInput,)
+  }
+);}
+
+
+
+
+export const getConnectLinkedinCompanyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectLinkedinCompany>>, TError,{id: string;data: BodyType<LinkedinConnectInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof connectLinkedinCompany>>, TError,{id: string;data: BodyType<LinkedinConnectInput>}, TContext> => {
+
+const mutationKey = ['connectLinkedinCompany'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof connectLinkedinCompany>>, {id: string;data: BodyType<LinkedinConnectInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  connectLinkedinCompany(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConnectLinkedinCompanyMutationResult = NonNullable<Awaited<ReturnType<typeof connectLinkedinCompany>>>
+    export type ConnectLinkedinCompanyMutationBody = BodyType<LinkedinConnectInput>
+    export type ConnectLinkedinCompanyMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Connect a public LinkedIn URL to a widget
+ */
+export const useConnectLinkedinCompany = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectLinkedinCompany>>, TError,{id: string;data: BodyType<LinkedinConnectInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof connectLinkedinCompany>>,
+        TError,
+        {id: string;data: BodyType<LinkedinConnectInput>},
+        TContext
+      > => {
+      return useMutation(getConnectLinkedinCompanyMutationOptions(options));
+    }
+
+export const getDisconnectLinkedinCompanyUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/linkedin`
+}
+
+/**
+ * @summary Disconnect the LinkedIn profile from a widget
+ */
+export const disconnectLinkedinCompany = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDisconnectLinkedinCompanyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDisconnectLinkedinCompanyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectLinkedinCompany>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disconnectLinkedinCompany>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['disconnectLinkedinCompany'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disconnectLinkedinCompany>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  disconnectLinkedinCompany(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisconnectLinkedinCompanyMutationResult = NonNullable<Awaited<ReturnType<typeof disconnectLinkedinCompany>>>
+
+    export type DisconnectLinkedinCompanyMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Disconnect the LinkedIn profile from a widget
+ */
+export const useDisconnectLinkedinCompany = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectLinkedinCompany>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof disconnectLinkedinCompany>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDisconnectLinkedinCompanyMutationOptions(options));
+    }
+
+export const getFetchWidgetLinkedinPostsUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/linkedin-posts`
+}
+
+/**
+ * @summary Get cached LinkedIn posts for a widget
+ */
+export const fetchWidgetLinkedinPosts = async (id: string, options?: RequestInit): Promise<LinkedinResponse> => {
+
+  return customFetch<LinkedinResponse>(getFetchWidgetLinkedinPostsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getFetchWidgetLinkedinPostsQueryKey = (id: string,) => {
+    return [
+    `/api/widgets/${id}/linkedin-posts`
+    ] as const;
+    }
+
+
+export const getFetchWidgetLinkedinPostsQueryOptions = <TData = Awaited<ReturnType<typeof fetchWidgetLinkedinPosts>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof fetchWidgetLinkedinPosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFetchWidgetLinkedinPostsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof fetchWidgetLinkedinPosts>>> = ({ signal }) => fetchWidgetLinkedinPosts(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof fetchWidgetLinkedinPosts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type FetchWidgetLinkedinPostsQueryResult = NonNullable<Awaited<ReturnType<typeof fetchWidgetLinkedinPosts>>>
+export type FetchWidgetLinkedinPostsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get cached LinkedIn posts for a widget
+ */
+
+export function useFetchWidgetLinkedinPosts<TData = Awaited<ReturnType<typeof fetchWidgetLinkedinPosts>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof fetchWidgetLinkedinPosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getFetchWidgetLinkedinPostsQueryOptions(id,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

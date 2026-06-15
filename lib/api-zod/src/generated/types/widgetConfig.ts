@@ -8,6 +8,7 @@
 import type { FiltersConfig } from './filtersConfig';
 import type { GoogleWidgetConfig } from './googleWidgetConfig';
 import type { LayoutConfig } from './layoutConfig';
+import type { LinkedinWidgetConfig } from './linkedinWidgetConfig';
 import type { PopupConfig } from './popupConfig';
 import type { PostConfig } from './postConfig';
 import type { SettingsConfig } from './settingsConfig';
@@ -25,4 +26,5 @@ export interface WidgetConfig {
   style?: StyleConfig;
   settings?: SettingsConfig;
   google?: GoogleWidgetConfig;
+  linkedin?: LinkedinWidgetConfig;
 }

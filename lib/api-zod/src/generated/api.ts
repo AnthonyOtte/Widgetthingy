@@ -22,7 +22,7 @@ export const HealthCheckResponse = zod.object({
 export const ListWidgetsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews']).optional(),
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional(),
   "createdAt": zod.string(),
   "accountConnected": zod.boolean().optional(),
   "accountUsername": zod.string().nullish(),
@@ -30,7 +30,11 @@ export const ListWidgetsResponseItem = zod.object({
   "placeConnected": zod.boolean().optional(),
   "placeName": zod.string().nullish(),
   "placeRating": zod.number().nullish(),
-  "placeReviewCount": zod.number().nullish()
+  "placeReviewCount": zod.number().nullish(),
+  "linkedinConnected": zod.boolean().optional(),
+  "linkedinName": zod.string().nullish(),
+  "linkedinFollowerCount": zod.number().nullish(),
+  "linkedinLogoUrl": zod.string().nullish()
 })
 export const ListWidgetsResponse = zod.array(ListWidgetsResponseItem)
 
@@ -40,7 +44,7 @@ export const ListWidgetsResponse = zod.array(ListWidgetsResponseItem)
  */
 export const CreateWidgetBody = zod.object({
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews']).optional()
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional()
 })
 
 
@@ -54,7 +58,7 @@ export const GetWidgetParams = zod.object({
 export const GetWidgetResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews']).optional(),
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional(),
   "createdAt": zod.string(),
   "accountConnected": zod.boolean().optional(),
   "accountUsername": zod.string().nullish(),
@@ -62,7 +66,11 @@ export const GetWidgetResponse = zod.object({
   "placeConnected": zod.boolean().optional(),
   "placeName": zod.string().nullish(),
   "placeRating": zod.number().nullish(),
-  "placeReviewCount": zod.number().nullish()
+  "placeReviewCount": zod.number().nullish(),
+  "linkedinConnected": zod.boolean().optional(),
+  "linkedinName": zod.string().nullish(),
+  "linkedinFollowerCount": zod.number().nullish(),
+  "linkedinLogoUrl": zod.string().nullish()
 })
 
 
@@ -75,13 +83,13 @@ export const UpdateWidgetParams = zod.object({
 
 export const UpdateWidgetBody = zod.object({
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews']).optional()
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional()
 })
 
 export const UpdateWidgetResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews']).optional(),
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional(),
   "createdAt": zod.string(),
   "accountConnected": zod.boolean().optional(),
   "accountUsername": zod.string().nullish(),
@@ -89,7 +97,11 @@ export const UpdateWidgetResponse = zod.object({
   "placeConnected": zod.boolean().optional(),
   "placeName": zod.string().nullish(),
   "placeRating": zod.number().nullish(),
-  "placeReviewCount": zod.number().nullish()
+  "placeReviewCount": zod.number().nullish(),
+  "linkedinConnected": zod.boolean().optional(),
+  "linkedinName": zod.string().nullish(),
+  "linkedinFollowerCount": zod.number().nullish(),
+  "linkedinLogoUrl": zod.string().nullish()
 })
 
 
@@ -242,6 +254,56 @@ export const GetWidgetConfigResponse = zod.object({
   "settings": zod.object({
   "language": zod.string().optional()
 }).optional()
+}).optional(),
+  "linkedin": zod.object({
+  "layout": zod.object({
+  "type": zod.enum(['grid', 'list', 'carousel', 'masonry']).optional(),
+  "columns": zod.number().optional(),
+  "gap": zod.string().optional(),
+  "width": zod.string().optional(),
+  "maxPosts": zod.number().optional(),
+  "sliderSettings": zod.object({
+  "autoplay": zod.boolean().optional(),
+  "autoplayInterval": zod.number().optional(),
+  "loop": zod.boolean().optional(),
+  "arrows": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showLogo": zod.boolean().optional(),
+  "showName": zod.boolean().optional(),
+  "showTagline": zod.boolean().optional(),
+  "showFollowers": zod.boolean().optional(),
+  "showFollowButton": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
+  "post": zod.object({
+  "elements": zod.object({
+  "authorAvatar": zod.boolean().optional(),
+  "authorName": zod.boolean().optional(),
+  "date": zod.boolean().optional(),
+  "text": zod.boolean().optional(),
+  "media": zod.boolean().optional(),
+  "likes": zod.boolean().optional(),
+  "comments": zod.boolean().optional(),
+  "reposts": zod.boolean().optional(),
+  "linkedinLogo": zod.boolean().optional()
+}).optional(),
+  "textMaxLength": zod.number().optional(),
+  "clickAction": zod.enum(['linkedin', 'none']).optional()
+}).optional(),
+  "style": zod.object({
+  "colorScheme": zod.enum(['light', 'dark']).optional(),
+  "bgColor": zod.string().optional(),
+  "textColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "borderColor": zod.string().optional(),
+  "customCss": zod.string().optional()
+}).optional(),
+  "settings": zod.object({
+  "showBranding": zod.boolean().optional()
+}).optional()
 }).optional()
 })
 
@@ -387,6 +449,56 @@ export const UpdateWidgetConfigBody = zod.object({
   "settings": zod.object({
   "language": zod.string().optional()
 }).optional()
+}).optional(),
+  "linkedin": zod.object({
+  "layout": zod.object({
+  "type": zod.enum(['grid', 'list', 'carousel', 'masonry']).optional(),
+  "columns": zod.number().optional(),
+  "gap": zod.string().optional(),
+  "width": zod.string().optional(),
+  "maxPosts": zod.number().optional(),
+  "sliderSettings": zod.object({
+  "autoplay": zod.boolean().optional(),
+  "autoplayInterval": zod.number().optional(),
+  "loop": zod.boolean().optional(),
+  "arrows": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showLogo": zod.boolean().optional(),
+  "showName": zod.boolean().optional(),
+  "showTagline": zod.boolean().optional(),
+  "showFollowers": zod.boolean().optional(),
+  "showFollowButton": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
+  "post": zod.object({
+  "elements": zod.object({
+  "authorAvatar": zod.boolean().optional(),
+  "authorName": zod.boolean().optional(),
+  "date": zod.boolean().optional(),
+  "text": zod.boolean().optional(),
+  "media": zod.boolean().optional(),
+  "likes": zod.boolean().optional(),
+  "comments": zod.boolean().optional(),
+  "reposts": zod.boolean().optional(),
+  "linkedinLogo": zod.boolean().optional()
+}).optional(),
+  "textMaxLength": zod.number().optional(),
+  "clickAction": zod.enum(['linkedin', 'none']).optional()
+}).optional(),
+  "style": zod.object({
+  "colorScheme": zod.enum(['light', 'dark']).optional(),
+  "bgColor": zod.string().optional(),
+  "textColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "borderColor": zod.string().optional(),
+  "customCss": zod.string().optional()
+}).optional(),
+  "settings": zod.object({
+  "showBranding": zod.boolean().optional()
+}).optional()
 }).optional()
 })
 
@@ -523,6 +635,56 @@ export const UpdateWidgetConfigResponse = zod.object({
 }).optional(),
   "settings": zod.object({
   "language": zod.string().optional()
+}).optional()
+}).optional(),
+  "linkedin": zod.object({
+  "layout": zod.object({
+  "type": zod.enum(['grid', 'list', 'carousel', 'masonry']).optional(),
+  "columns": zod.number().optional(),
+  "gap": zod.string().optional(),
+  "width": zod.string().optional(),
+  "maxPosts": zod.number().optional(),
+  "sliderSettings": zod.object({
+  "autoplay": zod.boolean().optional(),
+  "autoplayInterval": zod.number().optional(),
+  "loop": zod.boolean().optional(),
+  "arrows": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showLogo": zod.boolean().optional(),
+  "showName": zod.boolean().optional(),
+  "showTagline": zod.boolean().optional(),
+  "showFollowers": zod.boolean().optional(),
+  "showFollowButton": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
+  "post": zod.object({
+  "elements": zod.object({
+  "authorAvatar": zod.boolean().optional(),
+  "authorName": zod.boolean().optional(),
+  "date": zod.boolean().optional(),
+  "text": zod.boolean().optional(),
+  "media": zod.boolean().optional(),
+  "likes": zod.boolean().optional(),
+  "comments": zod.boolean().optional(),
+  "reposts": zod.boolean().optional(),
+  "linkedinLogo": zod.boolean().optional()
+}).optional(),
+  "textMaxLength": zod.number().optional(),
+  "clickAction": zod.enum(['linkedin', 'none']).optional()
+}).optional(),
+  "style": zod.object({
+  "colorScheme": zod.enum(['light', 'dark']).optional(),
+  "bgColor": zod.string().optional(),
+  "textColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "borderColor": zod.string().optional(),
+  "customCss": zod.string().optional()
+}).optional(),
+  "settings": zod.object({
+  "showBranding": zod.boolean().optional()
 }).optional()
 }).optional()
 })
@@ -709,6 +871,86 @@ export const FetchWidgetReviewsResponse = zod.object({
   "userRatingsTotal": zod.number().nullish(),
   "googleMapsUri": zod.string().nullish(),
   "writeReviewUri": zod.string()
+}),zod.null()]).optional()
+})
+
+
+/**
+ * @summary Get the connected LinkedIn company for a widget
+ */
+export const GetLinkedinCompanyParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetLinkedinCompanyResponse = zod.object({
+  "profileUrl": zod.string(),
+  "name": zod.string(),
+  "tagline": zod.string().nullish(),
+  "logoUrl": zod.string().nullish(),
+  "followerCount": zod.number().nullish(),
+  "profileLink": zod.string().nullish()
+})
+
+
+/**
+ * @summary Connect a public LinkedIn URL to a widget
+ */
+export const ConnectLinkedinCompanyParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ConnectLinkedinCompanyBody = zod.object({
+  "profileUrl": zod.string()
+})
+
+export const ConnectLinkedinCompanyResponse = zod.object({
+  "profileUrl": zod.string(),
+  "name": zod.string(),
+  "tagline": zod.string().nullish(),
+  "logoUrl": zod.string().nullish(),
+  "followerCount": zod.number().nullish(),
+  "profileLink": zod.string().nullish()
+})
+
+
+/**
+ * @summary Disconnect the LinkedIn profile from a widget
+ */
+export const DisconnectLinkedinCompanyParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * @summary Get cached LinkedIn posts for a widget
+ */
+export const FetchWidgetLinkedinPostsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const FetchWidgetLinkedinPostsResponse = zod.object({
+  "posts": zod.array(zod.object({
+  "id": zod.string(),
+  "text": zod.string().nullish(),
+  "postUrl": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "videoUrl": zod.string().nullish(),
+  "authorName": zod.string().nullish(),
+  "authorAvatarUrl": zod.string().nullish(),
+  "likeCount": zod.number().nullish(),
+  "commentCount": zod.number().nullish(),
+  "repostCount": zod.number().nullish(),
+  "relativeTime": zod.string().nullish(),
+  "publishedAt": zod.string().nullish()
+})),
+  "total": zod.number(),
+  "company": zod.union([zod.object({
+  "profileUrl": zod.string(),
+  "name": zod.string(),
+  "tagline": zod.string().nullish(),
+  "logoUrl": zod.string().nullish(),
+  "followerCount": zod.number().nullish(),
+  "profileLink": zod.string().nullish()
 }),zod.null()]).optional()
 })
 

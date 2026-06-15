@@ -5,6 +5,7 @@ import widgetsRouter from "./widgets";
 import sourcesRouter from "./sources";
 import postsRouter from "./posts";
 import googleRouter from "./google";
+import linkedinRouter from "./linkedin";
 import feedRouter from "./feed";
 import adminAuthRouter from "./admin-auth";
 import { oauthCallbackRouter, oauthStartRouter } from "./auth";
@@ -97,6 +98,7 @@ router.use(widgetsRouter);
 router.use(sourcesRouter);
 router.use(postsRouter);
 router.use(googleRouter);
+router.use(linkedinRouter);
 router.use(oauthStartRouter); // GET /auth/instagram/:widgetId (mints the signed state)
 
 export default router;

@@ -15,6 +15,7 @@ export type WidgetType = typeof WidgetType[keyof typeof WidgetType];
 export const WidgetType = {
   instagram: 'instagram',
   google_reviews: 'google_reviews',
+  linkedin: 'linkedin',
 } as const;
 
 export interface Widget {
@@ -34,6 +35,13 @@ export interface Widget {
   placeRating?: number | null;
   /** @nullable */
   placeReviewCount?: number | null;
+  linkedinConnected?: boolean;
+  /** @nullable */
+  linkedinName?: string | null;
+  /** @nullable */
+  linkedinFollowerCount?: number | null;
+  /** @nullable */
+  linkedinLogoUrl?: string | null;
 }
 
 export type WidgetInputType = typeof WidgetInputType[keyof typeof WidgetInputType];
@@ -42,6 +50,7 @@ export type WidgetInputType = typeof WidgetInputType[keyof typeof WidgetInputTyp
 export const WidgetInputType = {
   instagram: 'instagram',
   google_reviews: 'google_reviews',
+  linkedin: 'linkedin',
 } as const;
 
 export interface WidgetInput {
@@ -299,6 +308,97 @@ export interface GoogleWidgetConfig {
   settings?: GoogleWidgetConfigSettings;
 }
 
+export type LinkedinWidgetConfigLayoutType = typeof LinkedinWidgetConfigLayoutType[keyof typeof LinkedinWidgetConfigLayoutType];
+
+
+export const LinkedinWidgetConfigLayoutType = {
+  grid: 'grid',
+  list: 'list',
+  carousel: 'carousel',
+  masonry: 'masonry',
+} as const;
+
+export type LinkedinWidgetConfigPostClickAction = typeof LinkedinWidgetConfigPostClickAction[keyof typeof LinkedinWidgetConfigPostClickAction];
+
+
+export const LinkedinWidgetConfigPostClickAction = {
+  linkedin: 'linkedin',
+  none: 'none',
+} as const;
+
+export type LinkedinWidgetConfigStyleColorScheme = typeof LinkedinWidgetConfigStyleColorScheme[keyof typeof LinkedinWidgetConfigStyleColorScheme];
+
+
+export const LinkedinWidgetConfigStyleColorScheme = {
+  light: 'light',
+  dark: 'dark',
+} as const;
+
+export type LinkedinWidgetConfigLayoutSliderSettings = {
+  autoplay?: boolean;
+  autoplayInterval?: number;
+  loop?: boolean;
+  arrows?: boolean;
+};
+
+export type LinkedinWidgetConfigLayout = {
+  type?: LinkedinWidgetConfigLayoutType;
+  columns?: number;
+  gap?: string;
+  width?: string;
+  maxPosts?: number;
+  sliderSettings?: LinkedinWidgetConfigLayoutSliderSettings;
+};
+
+export type LinkedinWidgetConfigHeader = {
+  show?: boolean;
+  showLogo?: boolean;
+  showName?: boolean;
+  showTagline?: boolean;
+  showFollowers?: boolean;
+  showFollowButton?: boolean;
+  title?: string;
+};
+
+export type LinkedinWidgetConfigPostElements = {
+  authorAvatar?: boolean;
+  authorName?: boolean;
+  date?: boolean;
+  text?: boolean;
+  media?: boolean;
+  likes?: boolean;
+  comments?: boolean;
+  reposts?: boolean;
+  linkedinLogo?: boolean;
+};
+
+export type LinkedinWidgetConfigPost = {
+  elements?: LinkedinWidgetConfigPostElements;
+  textMaxLength?: number;
+  clickAction?: LinkedinWidgetConfigPostClickAction;
+};
+
+export type LinkedinWidgetConfigStyle = {
+  colorScheme?: LinkedinWidgetConfigStyleColorScheme;
+  bgColor?: string;
+  textColor?: string;
+  accentColor?: string;
+  borderColor?: string;
+  customCss?: string;
+};
+
+export type LinkedinWidgetConfigSettings = {
+  showBranding?: boolean;
+};
+
+export interface LinkedinWidgetConfig {
+  layout?: LinkedinWidgetConfigLayout;
+  header?: LinkedinWidgetConfigHeader;
+  post?: LinkedinWidgetConfigPost;
+  style?: LinkedinWidgetConfigStyle;
+  settings?: LinkedinWidgetConfigSettings;
+}
+
 export interface WidgetConfig {
   sources?: Source[];
   filters?: FiltersConfig;
@@ -309,6 +409,7 @@ export interface WidgetConfig {
   style?: StyleConfig;
   settings?: SettingsConfig;
   google?: GoogleWidgetConfig;
+  linkedin?: LinkedinWidgetConfig;
 }
 
 export type SourceInputType = typeof SourceInputType[keyof typeof SourceInputType];
@@ -423,6 +524,55 @@ export interface ReviewsResponse {
   reviews: GoogleReview[];
   total: number;
   place?: GooglePlace | null;
+}
+
+export interface LinkedinConnectInput {
+  profileUrl: string;
+}
+
+export interface LinkedinCompany {
+  profileUrl: string;
+  name: string;
+  /** @nullable */
+  tagline?: string | null;
+  /** @nullable */
+  logoUrl?: string | null;
+  /** @nullable */
+  followerCount?: number | null;
+  /** @nullable */
+  profileLink?: string | null;
+}
+
+export interface LinkedinPost {
+  id: string;
+  /** @nullable */
+  text?: string | null;
+  /** @nullable */
+  postUrl?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
+  /** @nullable */
+  videoUrl?: string | null;
+  /** @nullable */
+  authorName?: string | null;
+  /** @nullable */
+  authorAvatarUrl?: string | null;
+  /** @nullable */
+  likeCount?: number | null;
+  /** @nullable */
+  commentCount?: number | null;
+  /** @nullable */
+  repostCount?: number | null;
+  /** @nullable */
+  relativeTime?: string | null;
+  /** @nullable */
+  publishedAt?: string | null;
+}
+
+export interface LinkedinResponse {
+  posts: LinkedinPost[];
+  total: number;
+  company?: LinkedinCompany | null;
 }
 
 export interface LoginInput {
