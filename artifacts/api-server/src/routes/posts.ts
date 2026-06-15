@@ -5,11 +5,65 @@ import {
   instagramAccountsTable,
   sourcesTable,
   widgetsTable,
+  widgetConfigsTable,
 } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 const GRAPH_VERSION = "v21.0";
+
+// Posts are refreshed from Instagram at most once per STALE_MS. On a total
+// upstream failure we don't burn the whole window — we rewind updatedAt so the
+// next read retries after ~RETRY_BACKOFF_MS instead.
+const STALE_MS = 15 * 60 * 1000;
+const RETRY_BACKOFF_MS = 5 * 60 * 1000;
+
+type MappedPost = {
+  id: string;
+  mediaType: string;
+  mediaUrl: string;
+  thumbnailUrl: string | null;
+  permalink: string;
+  caption: string | null;
+  likeCount: number | null;
+  commentsCount: number | null;
+  timestamp: string;
+  username: string | null;
+};
+
+// The persisted Instagram config carries keyword filters and a hard post cap.
+// They live in the widget config (not the cached rows) so changing them takes
+// effect on the next read without waiting for a cache refresh.
+type InstagramFilters = {
+  showTerms?: string[];
+  hideTerms?: string[];
+  maxPosts?: number;
+};
+
+// Apply the widget's caption keyword filters and post-count limit. Posts are
+// already ordered newest-first by the DB query, so this preserves that order.
+function applyInstagramFilters(posts: MappedPost[], filters: InstagramFilters | undefined): MappedPost[] {
+  let out = posts;
+  const show = (filters?.showTerms ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+  const hide = (filters?.hideTerms ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+
+  if (show.length > 0) {
+    out = out.filter((p) => {
+      const caption = (p.caption ?? "").toLowerCase();
+      return show.some((term) => caption.includes(term));
+    });
+  }
+  if (hide.length > 0) {
+    out = out.filter((p) => {
+      const caption = (p.caption ?? "").toLowerCase();
+      return !hide.some((term) => caption.includes(term));
+    });
+  }
+
+  const max = filters?.maxPosts ?? 0;
+  if (max > 0) out = out.slice(0, max);
+  return out;
+}
 
 type RawPost = {
   id: string;
@@ -58,20 +112,33 @@ export async function buildPostsPayload(widgetId: string) {
       }
     : undefined;
 
+  const mapped: MappedPost[] = posts.map((p) => ({
+    id: p.instagramId,
+    mediaType: p.mediaType,
+    mediaUrl: p.mediaUrl,
+    thumbnailUrl: p.thumbnailUrl ?? null,
+    permalink: p.permalink,
+    caption: p.caption ?? null,
+    likeCount: p.likeCount ?? null,
+    commentsCount: p.commentsCount ?? null,
+    timestamp: p.timestamp.toISOString(),
+    username: p.username ?? null,
+  }));
+
+  // Honor the widget's persisted keyword filters + post-count limit at read
+  // time. The cache stays raw so config edits apply immediately on the next
+  // read instead of waiting for the next upstream refresh.
+  const [cfg] = await db
+    .select()
+    .from(widgetConfigsTable)
+    .where(eq(widgetConfigsTable.widgetId, widgetId))
+    .limit(1);
+  const filters = (cfg?.config as { filters?: InstagramFilters } | undefined)?.filters;
+  const filtered = applyInstagramFilters(mapped, filters);
+
   return {
-    posts: posts.map((p) => ({
-      id: p.instagramId,
-      mediaType: p.mediaType,
-      mediaUrl: p.mediaUrl,
-      thumbnailUrl: p.thumbnailUrl ?? null,
-      permalink: p.permalink,
-      caption: p.caption ?? null,
-      likeCount: p.likeCount ?? null,
-      commentsCount: p.commentsCount ?? null,
-      timestamp: p.timestamp.toISOString(),
-      username: p.username ?? null,
-    })),
-    total: posts.length,
+    posts: filtered,
+    total: filtered.length,
     hasMore: false,
     account,
   };
@@ -149,8 +216,8 @@ async function refreshPostsIfNeeded(
   widgetId: string,
   acct: { accessToken: string; userId: string; username: string; updatedAt: Date }
 ) {
-  // Refresh if cache is older than 1 hour
-  const staleThreshold = new Date(Date.now() - 60 * 60 * 1000);
+  // Refresh if cache is older than STALE_MS.
+  const staleThreshold = new Date(Date.now() - STALE_MS);
   if (acct.updatedAt > staleThreshold) return;
 
   try {
@@ -178,11 +245,11 @@ async function refreshPostsIfNeeded(
     const anySuccess = results.some((r) => r.ok);
 
     // If every upstream call failed, leave the cached feed untouched and retry
-    // soon (don't burn the full 1-hour window on a transient outage).
+    // soon (don't burn the full stale window on a transient outage).
     if (!anySuccess) {
       await db
         .update(instagramAccountsTable)
-        .set({ updatedAt: new Date(Date.now() - 55 * 60 * 1000) })
+        .set({ updatedAt: new Date(Date.now() - (STALE_MS - RETRY_BACKOFF_MS)) })
         .where(eq(instagramAccountsTable.widgetId, widgetId));
       return;
     }
@@ -226,7 +293,7 @@ async function refreshPostsIfNeeded(
         .onConflictDoNothing();
     }
 
-    // Successful refresh — throttle the next one to the full 1-hour window.
+    // Successful refresh — throttle the next one to the full STALE_MS window.
     await db
       .update(instagramAccountsTable)
       .set({ updatedAt: new Date() })
