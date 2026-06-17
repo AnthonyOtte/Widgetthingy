@@ -91,7 +91,7 @@ export function InstagramEditor({ widget }: { widget: Widget }) {
       isDirty={isDirty}
       saved={saved}
       embedCode={embedCode}
-      preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} />}
+      preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} config={activeConfig} />}
     >
       {activeTab === "sources" && <SourcesSection />}
       {activeTab === "layout" && <LayoutSection config={activeConfig} onChange={handleConfigChange} />}

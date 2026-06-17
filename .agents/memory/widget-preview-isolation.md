@@ -33,3 +33,17 @@ own DOM.
   iframe remounts on save and shows the just-published config.
 - Do not edit `artifacts/widget/src/widget.ts` to "fix" idempotency — it is
   owned/merged separately; isolate at the preview layer instead.
+
+**Live (dirty) preview without publishing:**
+- The bundle ALWAYS renders from the `config` field of the `/api/widgets/:id/feed`
+  response (the SAVED config). To reflect unsaved edits without touching the bundle,
+  the editors pass their live `activeConfig` to `WidgetPreviewPanel` (`config` prop).
+  The panel debounces it (~350ms) and the iframe `srcDoc` injects a tiny `fetch`
+  interceptor **before** widget.js that rewrites only `d.config` on feed responses to
+  the override. Real items/meta still come from the API; layout/style/header reflect
+  the edit. **Why:** can't edit widget.ts and it isn't idempotent; intercepting fetch
+  inside the isolated iframe is the only place to override config.
+- The iframe remounts on a key combining `previewKey` + a hash of the debounced
+  override JSON, so a "Loading…" re-render happens per settled edit (acceptable).
+  Guard: only override when config is a non-empty object (initial `{}` ⇒ no override,
+  use saved config). Escape `<` in the embedded JSON to avoid `</script>` breakout.

@@ -98,7 +98,7 @@ export function GoogleReviewsEditor({ widget }: { widget: Widget }) {
       isDirty={isDirty}
       saved={saved}
       embedCode={embedCode}
-      preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} />}
+      preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} config={activeConfig} />}
     >
       {activeTab === "source" && <GoogleSourceSection widgetId={id} />}
       {activeTab === "layout" && <GoogleLayoutSection google={g} onChange={setGoogle} />}

@@ -100,7 +100,7 @@ export function LinkedinEditor({ widget }: { widget: Widget }) {
       isDirty={isDirty}
       saved={saved}
       embedCode={embedCode}
-      preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} />}
+      preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} config={activeConfig} />}
     >
       {activeTab === "source" && <LinkedinSourceSection widgetId={id} />}
       {activeTab === "header" && <LinkedinHeaderSection linkedin={l} onChange={setLinkedin} />}
