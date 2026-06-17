@@ -14,6 +14,7 @@ import { LayoutSection } from "./LayoutSection";
 import { PostSection } from "./PostSection";
 import { StyleSection } from "./StyleSection";
 import { SettingsSection } from "./SettingsSection";
+import { WidgetPreviewPanel } from "./WidgetPreview";
 
 const TABS: EditorTab[] = [
   { id: "sources", label: "Sources", icon: Layers },
@@ -90,19 +91,7 @@ export function InstagramEditor({ widget }: { widget: Widget }) {
       isDirty={isDirty}
       saved={saved}
       embedCode={embedCode}
-      preview={
-        <div className="bg-white rounded-xl shadow-md border border-border overflow-hidden">
-          <div className="px-3 py-2 border-b border-border/60 bg-muted/30 flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-            <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
-            <span className="ml-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Live widget preview</span>
-          </div>
-          <div className="p-3 min-h-[220px]">
-            <WidgetPreview widgetId={id} previewKey={previewKey} />
-          </div>
-        </div>
-      }
+      preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} />}
     >
       {activeTab === "sources" && <SourcesSection />}
       {activeTab === "layout" && <LayoutSection config={activeConfig} onChange={handleConfigChange} />}
@@ -110,24 +99,5 @@ export function InstagramEditor({ widget }: { widget: Widget }) {
       {activeTab === "style" && <StyleSection config={activeConfig} onChange={handleConfigChange} />}
       {activeTab === "settings" && <SettingsSection config={activeConfig} onChange={handleConfigChange} widgetId={id} />}
     </EditorShell>
-  );
-}
-
-// Renders the REAL embedded widget inside an isolated iframe, exactly as a
-// customer embeds it on their own page: a <script src=".../api/widget.js"
-// data-widget-id> tag. The iframe sandboxes the widget from the admin DOM and
-// React's lifecycle, so the bundle's whole-document script scan only ever sees
-// this one widget. Remounting on previewKey (bumped on save) guarantees a clean
-// re-render of the just-published configuration with no leaked state.
-function WidgetPreview({ widgetId, previewKey }: { widgetId: string; previewKey: number }) {
-  const srcDoc = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:8px;background:#fff;font-family:system-ui,-apple-system,sans-serif;}</style></head><body><script src="${window.location.origin}/api/widget.js" data-widget-id="${widgetId}"></script></body></html>`;
-
-  return (
-    <iframe
-      key={previewKey}
-      title="Live widget preview"
-      srcDoc={srcDoc}
-      className="w-full h-[440px] border-0 bg-white"
-    />
   );
 }

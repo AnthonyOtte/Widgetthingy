@@ -14,7 +14,7 @@ import { GoogleLayoutSection } from "./google/GoogleLayoutSection";
 import { GoogleCardSection } from "./google/GoogleCardSection";
 import { GoogleStyleSection } from "./google/GoogleStyleSection";
 import { GoogleSettingsSection } from "./google/GoogleSettingsSection";
-import { GoogleReviewsPreview } from "./google/GoogleReviewsPreview";
+import { WidgetPreviewPanel } from "./WidgetPreview";
 
 const TABS: EditorTab[] = [
   { id: "source", label: "Source", icon: Layers },
@@ -31,6 +31,7 @@ export function GoogleReviewsEditor({ widget }: { widget: Widget }) {
   const [localConfig, setLocalConfig] = useState<any>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
 
   const { data: config } = useGetWidgetConfig(id, {
     query: { enabled: !!id, queryKey: getGetWidgetConfigQueryKey(id) },
@@ -76,6 +77,7 @@ export function GoogleReviewsEditor({ widget }: { widget: Widget }) {
           qc.invalidateQueries({ queryKey: getGetWidgetQueryKey(id) });
           setIsDirty(false);
           setSaved(true);
+          setPreviewKey((k) => k + 1);
           setTimeout(() => setSaved(false), 2500);
         },
       }
@@ -96,7 +98,7 @@ export function GoogleReviewsEditor({ widget }: { widget: Widget }) {
       isDirty={isDirty}
       saved={saved}
       embedCode={embedCode}
-      preview={<GoogleReviewsPreview widgetId={id} google={g} />}
+      preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} />}
     >
       {activeTab === "source" && <GoogleSourceSection widgetId={id} />}
       {activeTab === "layout" && <GoogleLayoutSection google={g} onChange={setGoogle} />}

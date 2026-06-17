@@ -15,7 +15,7 @@ import { LinkedinLayoutSection } from "./linkedin/LinkedinLayoutSection";
 import { LinkedinPostSection } from "./linkedin/LinkedinPostSection";
 import { LinkedinStyleSection } from "./linkedin/LinkedinStyleSection";
 import { LinkedinSettingsSection } from "./linkedin/LinkedinSettingsSection";
-import { LinkedinPreview } from "./linkedin/LinkedinPreview";
+import { WidgetPreviewPanel } from "./WidgetPreview";
 
 const TABS: EditorTab[] = [
   { id: "source", label: "Source", icon: Layers },
@@ -33,6 +33,7 @@ export function LinkedinEditor({ widget }: { widget: Widget }) {
   const [localConfig, setLocalConfig] = useState<any>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
 
   const { data: config } = useGetWidgetConfig(id, {
     query: { enabled: !!id, queryKey: getGetWidgetConfigQueryKey(id) },
@@ -78,6 +79,7 @@ export function LinkedinEditor({ widget }: { widget: Widget }) {
           qc.invalidateQueries({ queryKey: getGetWidgetQueryKey(id) });
           setIsDirty(false);
           setSaved(true);
+          setPreviewKey((k) => k + 1);
           setTimeout(() => setSaved(false), 2500);
         },
       }
@@ -98,7 +100,7 @@ export function LinkedinEditor({ widget }: { widget: Widget }) {
       isDirty={isDirty}
       saved={saved}
       embedCode={embedCode}
-      preview={<LinkedinPreview widgetId={id} linkedin={l} />}
+      preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} />}
     >
       {activeTab === "source" && <LinkedinSourceSection widgetId={id} />}
       {activeTab === "header" && <LinkedinHeaderSection linkedin={l} onChange={setLinkedin} />}

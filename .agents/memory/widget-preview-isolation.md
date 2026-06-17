@@ -25,7 +25,11 @@ own DOM.
   but loses isolation.)
 
 **How to apply:**
-- When adding/repairing any widget preview in `artifacts/admin`, use the iframe
-  pattern from `InstagramEditor.tsx` (`WidgetPreview`). Do not edit
-  `artifacts/widget/src/widget.ts` to "fix" idempotency — it is owned/merged
-  separately; isolate at the preview layer instead.
+- All three editors (Instagram, Google Reviews, LinkedIn) now share one preview:
+  `editor/WidgetPreview.tsx` (`WidgetPreviewPanel` = chrome + iframe). There are no
+  per-type mock React previews anymore — add new widget types to this shared panel,
+  do not hand-build a mock.
+- Each editor owns a `previewKey` state bumped in the publish `onSuccess` so the
+  iframe remounts on save and shows the just-published config.
+- Do not edit `artifacts/widget/src/widget.ts` to "fix" idempotency — it is
+  owned/merged separately; isolate at the preview layer instead.
