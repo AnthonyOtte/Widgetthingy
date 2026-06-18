@@ -1,19 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 // Renders the REAL embedded widget inside an isolated iframe, exactly as a
-// customer embeds it on their own page: a <script src=".../api/widget.js"
-// data-widget-id> tag. The iframe sandboxes the widget from the admin DOM and
-// React's lifecycle, so the bundle's whole-document script scan only ever sees
-// this one widget. Remounting on previewKey (bumped on save) guarantees a clean
-// re-render of the just-published configuration with no leaked state.
+// customer embeds it on their own page (a /api/widget.js bundle). The iframe
+// sandboxes the widget from the admin DOM and React's lifecycle, so the bundle's
+// whole-document script scan only ever sees this one widget.
 //
 // Live (unpublished) preview: the bundle always renders from the `config` field
 // of the /api/widgets/:id/feed response (the SAVED config). To reflect in-progress
 // edits without publishing — and WITHOUT touching the widget bundle (see
-// .agents/memory/widget-preview-isolation.md) — we inject a tiny fetch
-// interceptor into the iframe BEFORE widget.js that rewrites the feed response's
-// `config` to the live dirty config. Real items/meta still come from the API; only
-// layout/style/header config is overridden. Debounced + remounted by the panel.
+// .agents/memory/widget-preview-isolation.md) — a tiny controller inside the iframe:
+//   1. Fetches the widget bundle text ONCE and caches the first feed response.
+//   2. Intercepts feed fetches and rewrites only `config` to the live override.
+//   3. On each config edit (posted in via postMessage) it re-runs the bundle in
+//      place using the cached feed + bundle text — no network round-trip, and the
+//      freshly built widget is rendered off-screen then swapped in, so there is no
+//      "Loading…" flash and no iframe remount. Real items/meta come from the API
+//      once; only layout/style/header config changes on edits.
+//
+// The iframe only remounts on `previewKey` (bumped on save), guaranteeing a clean
+// re-render of the just-published configuration.
 //
 // Shared by every editor (Instagram, Google Reviews, LinkedIn) so all widget
 // types preview the exact same code visitors run. Do NOT add per-type mock
@@ -28,21 +33,110 @@ function isNonEmptyConfig(config: unknown): config is Record<string, unknown> {
   );
 }
 
-// Stable short key from the override JSON so the iframe remounts only when the
-// (debounced) config actually changes.
-function hashString(s: string): string {
-  let h = 5381;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
+// Plain JSON of the override config (or null when empty), used to detect real
+// changes so we only push an update into the iframe when the config differs.
+function plainJson(config: unknown): string | null {
+  const o = isNonEmptyConfig(config) ? config : null;
+  return o ? JSON.stringify(o) : null;
 }
 
-function buildSrcDoc(widgetId: string, overrideJson: string | null): string {
-  // Escape "<" so the embedded JSON / regex can't break out of the <script>.
-  const patch =
-    overrideJson != null
-      ? `<script>(function(){var o=${overrideJson};var f=window.fetch;window.fetch=function(){var a=arguments;var u=typeof a[0]==="string"?a[0]:(a[0]&&a[0].url)||"";return f.apply(this,a).then(function(r){if(/\\/api\\/widgets\\/[^/]+\\/feed/.test(u)){return r.clone().json().then(function(d){d.config=o;return new Response(JSON.stringify(d),{status:r.status,statusText:r.statusText,headers:{"Content-Type":"application/json"}});}).catch(function(){return r;});}return r;});};})();<\/script>`
-      : "";
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:8px;background:#fff;font-family:system-ui,-apple-system,sans-serif;}</style>${patch}</head><body><script src="${window.location.origin}/api/widget.js" data-widget-id="${widgetId}"></script></body></html>`;
+// The controller injected into the iframe before anything else. It owns the
+// fetch interceptor, the one-time bundle/feed caching, and the flash-free
+// re-render-on-message loop. `initialOverride` is the config captured at mount.
+function buildSrcDoc(widgetId: string, initialOverride: string | null): string {
+  const controller = `
+(function(){
+  var WIDGET_ID = ${JSON.stringify(widgetId)};
+  var WIDGET_JS = window.location.origin + "/api/widget.js";
+  var override = ${initialOverride != null ? initialOverride : "null"};
+  var cache = {};
+  var bundleText = null;
+  var realFetch = window.fetch.bind(window);
+
+  function isFeedUrl(u){ return u.indexOf("/feed") !== -1 && u.indexOf("/api/widgets/") !== -1; }
+  function feedKey(u){ var i = u.indexOf("?"); return i === -1 ? u : u.slice(0, i); }
+
+  function makeResponse(d){
+    var out = JSON.parse(JSON.stringify(d));
+    if (override && typeof override === "object") out.config = override;
+    return new Response(JSON.stringify(out), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
+
+  // Serve the first feed page from cache on later renders (config edits) so the
+  // network is hit once. Paginated Load More requests (with a query string) still
+  // go to the network, with the override applied.
+  window.fetch = function(){
+    var a = arguments;
+    var u = typeof a[0] === "string" ? a[0] : (a[0] && a[0].url) || "";
+    if (isFeedUrl(u)) {
+      var k = feedKey(u);
+      if (cache[k]) return Promise.resolve(makeResponse(cache[k]));
+      return realFetch.apply(this, a).then(function(r){
+        return r.clone().json().then(function(d){ cache[k] = d; return makeResponse(d); }).catch(function(){ return r; });
+      });
+    }
+    return realFetch.apply(this, a);
+  };
+
+  // Drop styles the bundle appended to <head> on the previous render (Instagram
+  // keeps its CSS in shadow DOM, but Google/LinkedIn customCss lands in <head>),
+  // so removed CSS rules don't linger when re-rendering.
+  function clearWidgetStyles(){
+    var styles = document.head.querySelectorAll("style:not(#preview-base)");
+    for (var i = 0; i < styles.length; i++) styles[i].remove();
+  }
+
+  // Re-run the bundle into an off-screen stage, then swap it in and remove the
+  // previous one. Because the feed is served from cache the loader -> content
+  // transition happens before paint, and the stage is hidden until ready, so the
+  // visible widget never flashes a loading state or a blank frame.
+  function render(){
+    var stale = [].slice.call(document.querySelectorAll(".preview-stage"));
+    var stalePopups = [].slice.call(document.querySelectorAll(".instawidget-popup-host"));
+    var oldMarkers = [].slice.call(document.querySelectorAll("script[data-widget-id]"));
+    for (var i = 0; i < oldMarkers.length; i++) oldMarkers[i].remove();
+    clearWidgetStyles();
+
+    var stage = document.createElement("div");
+    stage.className = "preview-stage";
+    stage.style.display = "none";
+    var marker = document.createElement("script");
+    marker.setAttribute("data-widget-id", WIDGET_ID);
+    stage.appendChild(marker);
+    document.body.appendChild(stage);
+
+    var run = document.createElement("script");
+    run.textContent = bundleText;
+    document.body.appendChild(run);
+
+    setTimeout(function(){
+      stage.style.display = "";
+      for (var j = 0; j < stale.length; j++) stale[j].remove();
+      for (var k = 0; k < stalePopups.length; k++) stalePopups[k].remove();
+      run.remove();
+    }, 0);
+  }
+
+  window.addEventListener("message", function(e){
+    var msg = e.data;
+    if (!msg || msg.type !== "preview-config") return;
+    var c = msg.config;
+    override = (c && typeof c === "object" && !Array.isArray(c) && Object.keys(c).length) ? c : null;
+    if (bundleText != null) render();
+  });
+
+  realFetch(WIDGET_JS)
+    .then(function(r){ return r.text(); })
+    .then(function(t){ bundleText = t; render(); })
+    .catch(function(){
+      var d = document.createElement("div");
+      d.style.cssText = "text-align:center;padding:20px;color:#e00;font-size:13px;";
+      d.textContent = "Failed to load preview.";
+      document.body.appendChild(d);
+    });
+})();
+`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style id="preview-base">html,body{margin:0;padding:8px;background:#fff;font-family:system-ui,-apple-system,sans-serif;}</style></head><body><script>${controller}<\/script></body></html>`;
 }
 
 export function WidgetPreview({
@@ -54,19 +148,59 @@ export function WidgetPreview({
   previewKey: number;
   config?: unknown;
 }) {
-  const override = isNonEmptyConfig(config) ? config : null;
-  const overrideJson = override
-    ? JSON.stringify(override).replace(/</g, "\\u003c")
-    : null;
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const configRef = useRef<unknown>(config);
+  configRef.current = config;
+  // Tracks the last config JSON delivered to the iframe (whether embedded at mount
+  // or posted afterwards) so we only push genuine changes.
+  const lastSentRef = useRef<string | null>(null);
 
-  const remountKey = `${previewKey}:${overrideJson ? hashString(overrideJson) : "saved"}`;
-  const srcDoc = buildSrcDoc(widgetId, overrideJson);
+  // srcDoc is stable for the lifetime of a mount (keyed on widgetId + previewKey),
+  // capturing the config at (re)mount as the initial override. Recomputing it on
+  // every edit would reload the iframe and re-fetch the feed — exactly the flash
+  // we're removing. Edits flow in via postMessage instead.
+  const srcDoc = useMemo(() => {
+    const j = plainJson(configRef.current);
+    lastSentRef.current = j;
+    const escaped = j ? j.replace(/</g, "\\u003c") : null;
+    return buildSrcDoc(widgetId, escaped);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [widgetId, previewKey]);
+
+  // Push live config edits into the already-mounted iframe (no remount, no refetch).
+  useEffect(() => {
+    const j = plainJson(config);
+    if (j === lastSentRef.current) return;
+    lastSentRef.current = j;
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      { type: "preview-config", config: isNonEmptyConfig(config) ? config : null },
+      "*"
+    );
+  }, [config]);
+
+  // Re-deliver the current config once the iframe document has loaded, covering
+  // the race where an edit lands before the controller's listener is attached.
+  const handleLoad = () => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      {
+        type: "preview-config",
+        config: isNonEmptyConfig(configRef.current) ? configRef.current : null,
+      },
+      "*"
+    );
+  };
 
   return (
     <iframe
-      key={remountKey}
+      ref={iframeRef}
+      key={previewKey}
       title="Live widget preview"
       srcDoc={srcDoc}
+      onLoad={handleLoad}
       className="w-full h-[440px] border-0 bg-white"
     />
   );
@@ -74,8 +208,7 @@ export function WidgetPreview({
 
 // The chrome (browser dot bar + framed card) shared across all editors so every
 // live preview looks identical. Wraps WidgetPreview and owns the debounce so the
-// preview reflects in-progress (dirty) edits a beat after the owner stops typing,
-// without remounting on every keystroke.
+// preview reflects in-progress (dirty) edits a beat after the owner stops typing.
 export function WidgetPreviewPanel({
   widgetId,
   previewKey,

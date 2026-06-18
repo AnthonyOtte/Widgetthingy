@@ -34,16 +34,32 @@ own DOM.
 - Do not edit `artifacts/widget/src/widget.ts` to "fix" idempotency — it is
   owned/merged separately; isolate at the preview layer instead.
 
-**Live (dirty) preview without publishing:**
+**Live (dirty) preview without publishing — flash-free in-place updates:**
 - The bundle ALWAYS renders from the `config` field of the `/api/widgets/:id/feed`
   response (the SAVED config). To reflect unsaved edits without touching the bundle,
-  the editors pass their live `activeConfig` to `WidgetPreviewPanel` (`config` prop).
-  The panel debounces it (~350ms) and the iframe `srcDoc` injects a tiny `fetch`
-  interceptor **before** widget.js that rewrites only `d.config` on feed responses to
-  the override. Real items/meta still come from the API; layout/style/header reflect
-  the edit. **Why:** can't edit widget.ts and it isn't idempotent; intercepting fetch
-  inside the isolated iframe is the only place to override config.
-- The iframe remounts on a key combining `previewKey` + a hash of the debounced
-  override JSON, so a "Loading…" re-render happens per settled edit (acceptable).
-  Guard: only override when config is a non-empty object (initial `{}` ⇒ no override,
-  use saved config). Escape `<` in the embedded JSON to avoid `</script>` breakout.
+  the editors pass their live `activeConfig` to `WidgetPreviewPanel` (`config` prop),
+  which debounces it (~350ms) and forwards to `WidgetPreview`.
+- The iframe `srcDoc` is **stable per mount** — keyed (`key`) and memoized only on
+  `widgetId` + `previewKey`, NOT on the config. It must not change when config
+  changes, or React reloads the iframe (refetch + flash). Config-at-mount is embedded
+  as the initial override; later edits are pushed in via `postMessage`
+  (`{type:"preview-config", config}`), plus a re-post on iframe `onLoad` to cover the
+  pre-listener race. Only push when the plain JSON differs (`lastSentRef`).
+- The injected controller: (1) fetches the widget bundle **text once** and caches the
+  first feed response (keyed by URL minus query, so paginated Load More still hits the
+  network); (2) a `fetch` interceptor serves the cached feed and rewrites only
+  `out.config` to the override (no network on edits); (3) on each `preview-config`
+  message it re-runs the cached bundle text via an inline `<script>` into an
+  off-screen `.preview-stage`, then swaps it in and removes the previous stage +
+  `.instawidget-popup-host`. Because the feed resolves from cache (microtask, before
+  paint) and the new stage is `display:none` until ready, there is **no "Loading…"
+  flash, no blank frame, no iframe remount, and no refetch**. Verified: N edits ⇒ 1
+  network feed fetch, 1 live stage.
+- The inline bundle re-run has `currentScript===null` ⇒ `API_BASE=""` ⇒ relative
+  `/api/...` feed URL, which resolves against the parent base in `about:srcdoc` (works
+  same-origin/proxied). Strip stale `<head>` `<style>` (not `#preview-base`) each
+  render so removed Google/LinkedIn `customCss` doesn't linger (Instagram CSS lives in
+  shadow DOM inside the stage, removed with it).
+- Guards: only override when config is a non-empty object (initial `{}` ⇒ no override,
+  use saved config). Escape `<` in the embedded initial JSON to avoid `</script>`
+  breakout. `previewKey` bump on publish remounts the iframe for a clean saved render.
