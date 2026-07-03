@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import {
   instagramPostsTable,
   instagramAccountsTable,
+  instagramScrapeStateTable,
   sourcesTable,
   widgetsTable,
   widgetConfigsTable,
@@ -17,6 +18,14 @@ const GRAPH_VERSION = "v21.0";
 // next read retries after ~RETRY_BACKOFF_MS instead.
 const STALE_MS = 15 * 60 * 1000;
 const RETRY_BACKOFF_MS = 5 * 60 * 1000;
+
+// Apify Instagram scraper — fetches public posts by username without OAuth.
+// Uses the synchronous run endpoint so we get results in one HTTP call.
+// Only enabled when APIFY_TOKEN is set.
+const APIFY_TOKEN = process.env.APIFY_TOKEN;
+const APIFY_ACTOR = "apify~instagram-scraper";
+const APIFY_RUN_TIMEOUT_S = 90;
+const APIFY_FETCH_TIMEOUT_MS = 95_000;
 
 type MappedPost = {
   id: string;
@@ -78,6 +87,29 @@ type RawPost = {
   username?: string;
 };
 
+// Shape of an item returned by the Apify Instagram scraper actor.
+type ApifyItem = {
+  id?: string;
+  shortCode?: string;
+  type?: string; // "Image" | "Video" | "Sidecar"
+  url?: string;
+  displayUrl?: string;
+  videoUrl?: string | null;
+  caption?: string | null;
+  likesCount?: number | null;
+  commentsCount?: number | null;
+  timestamp?: string;
+  ownerUsername?: string;
+  ownerFullName?: string | null;
+  ownerProfilePicUrl?: string | null;
+};
+
+function mapApifyType(type?: string): "IMAGE" | "VIDEO" | "CAROUSEL_ALBUM" {
+  if (type === "Video") return "VIDEO";
+  if (type === "Sidecar") return "CAROUSEL_ALBUM";
+  return "IMAGE";
+}
+
 const router = Router();
 
 // Parse pagination query params defensively. An absent/invalid `limit` means
@@ -102,6 +134,10 @@ export function parseOffset(raw: unknown): number {
 // cache is stale, then return the cached posts + account summary. Shared by the
 // /posts route and the unified /feed route.
 //
+// Two refresh paths:
+//   OAuth  — widget has a connected Instagram account (existing Graph API path)
+//   Scrape — widget has account-type sources but no OAuth; fetches via Apify
+//
 // Pagination: `maxPosts` is applied first as a hard cap (in applyInstagramFilters),
 // so `total` and `hasMore` always reflect the capped/filtered set. When `limit`
 // is given we slice that set by `offset`; with no `limit` we return everything
@@ -116,9 +152,12 @@ export async function buildPostsPayload(
     .where(eq(instagramAccountsTable.widgetId, widgetId))
     .limit(1);
 
-  // Try to refresh posts from Instagram if account is connected
   if (acct) {
+    // OAuth path: refresh via the official Instagram Graph API.
     await refreshPostsIfNeeded(widgetId, acct);
+  } else {
+    // Scrape path: refresh via Apify (no OAuth token needed).
+    await refreshByScrapingIfNeeded(widgetId);
   }
 
   const posts = await db
@@ -127,16 +166,44 @@ export async function buildPostsPayload(
     .where(eq(instagramPostsTable.widgetId, widgetId))
     .orderBy(desc(instagramPostsTable.timestamp));
 
-  const account = acct
-    ? {
-        username: acct.username,
-        displayName: acct.displayName ?? null,
-        profilePicUrl: acct.profilePicUrl ?? null,
-        followerCount: acct.followerCount ?? null,
-        followingCount: acct.followingCount ?? null,
-        postCount: acct.postCount ?? null,
+  // Account info: prefer OAuth data; fall back to cached scrape state.
+  let account:
+    | {
+        username: string;
+        displayName: string | null;
+        profilePicUrl: string | null;
+        followerCount: number | null;
+        followingCount: number | null;
+        postCount: number | null;
       }
-    : undefined;
+    | undefined;
+
+  if (acct) {
+    account = {
+      username: acct.username,
+      displayName: acct.displayName ?? null,
+      profilePicUrl: acct.profilePicUrl ?? null,
+      followerCount: acct.followerCount ?? null,
+      followingCount: acct.followingCount ?? null,
+      postCount: acct.postCount ?? null,
+    };
+  } else {
+    const [scrapeState] = await db
+      .select()
+      .from(instagramScrapeStateTable)
+      .where(eq(instagramScrapeStateTable.widgetId, widgetId))
+      .limit(1);
+    if (scrapeState?.username) {
+      account = {
+        username: scrapeState.username,
+        displayName: scrapeState.displayName ?? null,
+        profilePicUrl: scrapeState.profilePicUrl ?? null,
+        followerCount: scrapeState.followerCount ?? null,
+        followingCount: null,
+        postCount: scrapeState.postCount ?? null,
+      };
+    }
+  }
 
   const mapped: MappedPost[] = posts.map((p) => ({
     id: p.instagramId,
@@ -249,6 +316,61 @@ async function fetchHashtagMedia(
   }
 }
 
+// Fetch up to 50 recent posts from a public Instagram profile via Apify.
+// No OAuth token is required — Apify scrapes the public web interface.
+// Returns FAIL (silently) if APIFY_TOKEN is not configured.
+async function fetchByUsernameApify(username: string): Promise<FetchResult> {
+  if (!APIFY_TOKEN) return FAIL;
+  try {
+    const url = [
+      `https://api.apify.com/v2/acts/${APIFY_ACTOR}/run-sync-get-dataset-items`,
+      `?token=${APIFY_TOKEN}`,
+      `&timeout=${APIFY_RUN_TIMEOUT_S}`,
+      `&memoryMbytes=256`,
+    ].join("");
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        directUrls: [`https://www.instagram.com/${encodeURIComponent(username)}/`],
+        resultsType: "posts",
+        resultsLimit: 50,
+      }),
+      signal: AbortSignal.timeout(APIFY_FETCH_TIMEOUT_MS),
+    });
+
+    if (!res.ok) return FAIL;
+
+    const items = (await res.json()) as ApifyItem[];
+    if (!Array.isArray(items)) return FAIL;
+
+    const posts: RawPost[] = items
+      .filter((item) => item.displayUrl || item.videoUrl)
+      .map((item) => {
+        const isVideo = item.type === "Video";
+        return {
+          id: item.shortCode ?? item.id ?? nanoid(),
+          media_type: mapApifyType(item.type),
+          media_url: isVideo
+            ? (item.videoUrl ?? item.displayUrl ?? "")
+            : (item.displayUrl ?? ""),
+          thumbnail_url: isVideo ? (item.displayUrl ?? undefined) : undefined,
+          permalink: item.url ?? `https://www.instagram.com/${username}/`,
+          caption: item.caption ?? undefined,
+          like_count: item.likesCount ?? undefined,
+          comments_count: item.commentsCount ?? undefined,
+          timestamp: item.timestamp ?? new Date().toISOString(),
+          username: item.ownerUsername,
+        };
+      });
+
+    return { ok: true, posts };
+  } catch {
+    return FAIL;
+  }
+}
+
 async function refreshPostsIfNeeded(
   widgetId: string,
   acct: { accessToken: string; userId: string; username: string; updatedAt: Date }
@@ -337,6 +459,135 @@ async function refreshPostsIfNeeded(
       .where(eq(instagramAccountsTable.widgetId, widgetId));
   } catch {
     // Silently ignore refresh errors — serve cached posts
+  }
+}
+
+// Scrape path: refresh posts for a widget that has account-type sources but
+// no OAuth connection. Uses Apify to fetch public posts by username.
+//
+// Stale-while-revalidate: if the cache has any posts, serve them immediately
+// and refresh in the background. On the very first load (empty cache) we block
+// so the visitor sees posts straight away (the Apify run typically takes 15-30s).
+async function refreshByScrapingIfNeeded(widgetId: string): Promise<void> {
+  if (!APIFY_TOKEN) return;
+
+  const sources = await db
+    .select()
+    .from(sourcesTable)
+    .where(eq(sourcesTable.widgetId, widgetId));
+
+  const accountSources = sources.filter((s) => s.type === "account");
+  if (accountSources.length === 0) return;
+
+  // Check the scrape state for throttling (same STALE_MS window as OAuth path).
+  const [state] = await db
+    .select()
+    .from(instagramScrapeStateTable)
+    .where(eq(instagramScrapeStateTable.widgetId, widgetId))
+    .limit(1);
+
+  const staleThreshold = new Date(Date.now() - STALE_MS);
+  if (state && state.refreshedAt > staleThreshold) return;
+
+  // Check whether we have any cached posts to serve while refreshing.
+  const [existingPost] = await db
+    .select({ id: instagramPostsTable.id })
+    .from(instagramPostsTable)
+    .where(eq(instagramPostsTable.widgetId, widgetId))
+    .limit(1);
+
+  // Mark as refreshing immediately (optimistic update) so concurrent requests
+  // don't each trigger their own Apify run while one is already in flight.
+  await db
+    .insert(instagramScrapeStateTable)
+    .values({ id: nanoid(), widgetId, refreshedAt: new Date() })
+    .onConflictDoUpdate({
+      target: instagramScrapeStateTable.widgetId,
+      set: { refreshedAt: new Date() },
+    });
+
+  const doRefresh = async () => {
+    try {
+      const results: FetchResult[] = [];
+      let firstUsername: string | undefined;
+
+      for (const src of accountSources) {
+        const result = await fetchByUsernameApify(src.value);
+        results.push(result);
+        if (!firstUsername && result.ok && result.posts[0]?.username) {
+          firstUsername = result.posts[0].username;
+        }
+      }
+
+      const anySuccess = results.some((r) => r.ok);
+
+      if (!anySuccess) {
+        // Back off: schedule a retry after RETRY_BACKOFF_MS instead of STALE_MS.
+        await db
+          .update(instagramScrapeStateTable)
+          .set({ refreshedAt: new Date(Date.now() - (STALE_MS - RETRY_BACKOFF_MS)) })
+          .where(eq(instagramScrapeStateTable.widgetId, widgetId));
+        return;
+      }
+
+      // Dedupe and drop posts with no displayable media.
+      const seen = new Set<string>();
+      const unique: RawPost[] = [];
+      for (const r of results) {
+        if (!r.ok) continue;
+        for (const post of r.posts) {
+          if (!post?.id || seen.has(post.id)) continue;
+          if (!post.media_url && !post.thumbnail_url) continue;
+          seen.add(post.id);
+          unique.push(post);
+        }
+      }
+
+      // Replace cache atomically: clear old posts, insert new ones.
+      await db
+        .delete(instagramPostsTable)
+        .where(eq(instagramPostsTable.widgetId, widgetId));
+
+      for (const post of unique) {
+        await db
+          .insert(instagramPostsTable)
+          .values({
+            id: nanoid(),
+            widgetId,
+            instagramId: post.id,
+            mediaType: post.media_type,
+            mediaUrl: post.media_url || post.thumbnail_url || "",
+            thumbnailUrl: post.thumbnail_url ?? null,
+            permalink: post.permalink,
+            caption: post.caption ?? null,
+            likeCount: post.like_count ?? null,
+            commentsCount: post.comments_count ?? null,
+            timestamp: new Date(post.timestamp),
+            username: post.username ?? null,
+          })
+          .onConflictDoNothing();
+      }
+
+      // Persist the display username so the widget header can show it.
+      if (firstUsername) {
+        await db
+          .update(instagramScrapeStateTable)
+          .set({ username: firstUsername, refreshedAt: new Date() })
+          .where(eq(instagramScrapeStateTable.widgetId, widgetId));
+      }
+    } catch {
+      // Silently ignore errors — serve cached posts.
+    }
+  };
+
+  if (existingPost) {
+    // Has cached posts: fire-and-forget background refresh.
+    setImmediate(() => {
+      doRefresh().catch(() => {});
+    });
+  } else {
+    // No cache yet: block so the first visitor sees posts.
+    await doRefresh();
   }
 }
 

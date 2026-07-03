@@ -7,3 +7,4 @@ export * from "./google_places";
 export * from "./google_reviews";
 export * from "./linkedin_company";
 export * from "./linkedin_posts";
+export * from "./instagram_scrape_state";

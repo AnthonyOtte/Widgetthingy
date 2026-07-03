@@ -43,10 +43,21 @@ The admin runs inside Replit's preview iframe. Navigating the iframe (or an `<a 
 
 **Why:** The widget is an IIFE bundle that must work on any external website without any build tools or framework dependencies.
 
+## Apify scraping path (no OAuth)
+- When a widget has no OAuth account connected, `buildPostsPayload` falls back to `refreshByScrapingIfNeeded`
+- Requires `APIFY_TOKEN` env secret; silently no-ops if absent
+- Actor: `apify~instagram-scraper`, synchronous run endpoint: `POST /v2/acts/{actor}/run-sync-get-dataset-items?token=...&timeout=90`
+- Input: `{ directUrls: ["https://www.instagram.com/{username}/"], resultsType: "posts", resultsLimit: 50 }`
+- Throttled via `instagram_scrape_state` table (one row per widgetId, `refreshedAt` column)
+- Stale-while-revalidate: if posts already cached → fire-and-forget background refresh via `setImmediate`; if cache empty → blocks so first visitor sees posts
+- Optimistic `refreshedAt` update before the Apify call prevents concurrent duplicate runs
+- Account info (username only) stored in `instagram_scrape_state` after first successful scrape; profilePicUrl/followerCount not available from posts-only scrape
+
 ## DB schema
-- Tables: widgets, sources, instagram_accounts, widget_configs, instagram_posts
-- Posts are cached and refreshed if account updatedAt is >1hr old
+- Tables: widgets, sources, instagram_accounts, widget_configs, instagram_posts, instagram_scrape_state
+- Posts are cached and refreshed if account updatedAt is >1hr old (OAuth) or scrape_state refreshedAt >15min (Apify)
 - Widget configs stored as JSONB blob in widget_configs table
+- `instagram_scrape_state` has widgetId (unique), refreshedAt, username, displayName, profilePicUrl, followerCount, postCount
 
 ## Port conflict fix
 When restarting the API server workflow fails with EADDRINUSE on 8080, find and kill the stale process:

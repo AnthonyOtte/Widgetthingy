@@ -14,10 +14,9 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Trash2, Plus, Hash, User, ExternalLink, ChevronUp, ChevronDown, GripVertical } from "lucide-react";
+import { Trash2, Plus, Hash, User, ExternalLink, ChevronUp, ChevronDown, GripVertical, ChevronDown as ChevronDownIcon } from "lucide-react";
 
 export function SourcesSection() {
   const { id } = useParams<{ id: string }>();
@@ -32,6 +31,7 @@ export function SourcesSection() {
   const [sourceType, setSourceType] = useState<"account" | "hashtag">("account");
   const [sourceValue, setSourceValue] = useState("");
   const [adding, setAdding] = useState(false);
+  const [showConnect, setShowConnect] = useState(false);
 
   const handleAdd = () => {
     if (!sourceValue.trim()) return;
@@ -105,7 +105,6 @@ export function SourcesSection() {
 
   useEffect(() => {
     const handler = (event: MessageEvent) => {
-      // Only trust messages from our own origin and from the popup we opened.
       if (event.origin !== window.location.origin) return;
       if (popupRef && event.source !== popupRef) return;
       const data = event.data;
@@ -128,51 +127,15 @@ export function SourcesSection() {
 
   return (
     <div className="space-y-6">
-      {/* Instagram Account Connection */}
+      {/* Sources — no login required */}
       <div>
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Instagram Account</h3>
-        {account ? (
-          <div className="flex items-center gap-4 p-4 rounded-lg border border-border bg-card">
-            {account.profilePicUrl && (
-              <img
-                src={account.profilePicUrl}
-                alt={account.username}
-                className="w-12 h-12 rounded-full object-cover border border-border"
-              />
-            )}
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-foreground">@{account.username}</div>
-              {account.displayName && <div className="text-sm text-muted-foreground">{account.displayName}</div>}
-              <div className="flex gap-4 mt-1 text-xs text-muted-foreground">
-                {account.followerCount != null && <span>{account.followerCount.toLocaleString()} followers</span>}
-                {account.postCount != null && <span>{account.postCount} posts</span>}
-              </div>
-            </div>
-            <Button variant="outline" size="sm" onClick={handleConnect}>
-              Reconnect
-            </Button>
-          </div>
-        ) : (
-          <div className="p-4 rounded-lg border border-dashed border-border bg-muted/30 text-center space-y-3">
-            <p className="text-sm text-muted-foreground">Connect an Instagram account to display posts</p>
-            <Button onClick={handleConnect}>
-              <ExternalLink className="mr-2 h-4 w-4" />
-              Connect Instagram
-            </Button>
-          </div>
-        )}
-        {authError && (
-          <p className="mt-2 text-sm text-destructive">{authError}</p>
-        )}
-      </div>
+        <h3 className="text-sm font-semibold text-foreground mb-1 uppercase tracking-wider">Content Sources</h3>
+        <p className="text-xs text-muted-foreground mb-3">
+          Add any public Instagram username — posts are fetched automatically, no login required.
+        </p>
 
-      <Separator />
-
-      {/* Sources List */}
-      <div>
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Content Sources</h3>
         {sources.length === 0 ? (
-          <p className="text-sm text-muted-foreground mb-3">No sources added yet. Posts will come from the connected account feed.</p>
+          <p className="text-sm text-muted-foreground mb-3">No sources yet. Add a username below to start pulling posts.</p>
         ) : (
           <div className="space-y-2 mb-4">
             {sources.map((source, index) => (
@@ -237,10 +200,15 @@ export function SourcesSection() {
                       : "bg-background text-muted-foreground border-border hover:border-primary/50"
                   }`}
                 >
-                  {t === "account" ? <><User className="inline h-3.5 w-3.5 mr-1" />Account</> : <><Hash className="inline h-3.5 w-3.5 mr-1" />Hashtag</>}
+                  {t === "account" ? <><User className="inline h-3.5 w-3.5 mr-1" />Username</> : <><Hash className="inline h-3.5 w-3.5 mr-1" />Hashtag</>}
                 </button>
               ))}
             </div>
+            {sourceType === "hashtag" && (
+              <p className="text-xs text-muted-foreground bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                Hashtag sources require an Instagram account to be connected below.
+              </p>
+            )}
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
@@ -267,6 +235,66 @@ export function SourcesSection() {
           <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
             <Plus className="mr-2 h-4 w-4" /> Add Source
           </Button>
+        )}
+      </div>
+
+      <Separator />
+
+      {/* Connected OAuth account — shown if present, otherwise optional toggle */}
+      <div>
+        <h3 className="text-sm font-semibold text-foreground mb-1 uppercase tracking-wider">
+          Connected Account
+          <Badge variant="outline" className="ml-2 text-xs font-normal normal-case tracking-normal">Optional</Badge>
+        </h3>
+
+        {account ? (
+          <div className="flex items-center gap-4 p-4 rounded-lg border border-border bg-card">
+            {account.profilePicUrl && (
+              <img
+                src={account.profilePicUrl}
+                alt={account.username}
+                className="w-12 h-12 rounded-full object-cover border border-border"
+              />
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-foreground">@{account.username}</div>
+              {account.displayName && <div className="text-sm text-muted-foreground">{account.displayName}</div>}
+              <div className="flex gap-4 mt-1 text-xs text-muted-foreground">
+                {account.followerCount != null && <span>{account.followerCount.toLocaleString()} followers</span>}
+                {account.postCount != null && <span>{account.postCount} posts</span>}
+              </div>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleConnect}>
+              Reconnect
+            </Button>
+          </div>
+        ) : (
+          <div>
+            <p className="text-xs text-muted-foreground mb-2">
+              Connecting your own Instagram account enables hashtag sources and lets you embed private posts.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowConnect(!showConnect)}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ChevronDownIcon
+                className={`h-3.5 w-3.5 transition-transform ${showConnect ? "rotate-180" : ""}`}
+              />
+              {showConnect ? "Hide" : "Connect an Instagram account"}
+            </button>
+            {showConnect && (
+              <div className="mt-3 p-4 rounded-lg border border-dashed border-border bg-muted/30 space-y-3">
+                <Button onClick={handleConnect} variant="outline">
+                  <ExternalLink className="mr-2 h-4 w-4" />
+                  Sign in with Instagram
+                </Button>
+                {authError && (
+                  <p className="text-sm text-destructive">{authError}</p>
+                )}
+              </div>
+            )}
+          </div>
         )}
       </div>
     </div>
