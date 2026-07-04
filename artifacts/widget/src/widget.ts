@@ -1892,17 +1892,51 @@
     }
   }
 
+  // Marker set on a script tag once its widget has been mounted, so re-running
+  // discovery (via the MutationObserver below, or a second init() call) never
+  // creates a second container or double-renders the same feed.
+  const INITIALIZED_ATTR = "data-instawidget-initialized";
+
+  function mountScript(script: HTMLScriptElement) {
+    if (script.hasAttribute(INITIALIZED_ATTR)) return;
+    const widgetId = script.getAttribute("data-widget-id");
+    if (!widgetId) return;
+    script.setAttribute(INITIALIZED_ATTR, "true");
+    const container = document.createElement("div");
+    container.id = `instawidget-${widgetId}`;
+    container.className = "instawidget";
+    script.parentNode?.insertBefore(container, script.nextSibling);
+    renderWidget(container, widgetId);
+  }
+
   function init() {
     const scripts = document.querySelectorAll<HTMLScriptElement>("script[data-widget-id]");
-    scripts.forEach((script) => {
-      const widgetId = script.getAttribute("data-widget-id");
-      if (!widgetId) return;
-      const container = document.createElement("div");
-      container.id = `instawidget-${widgetId}`;
-      container.className = "instawidget";
-      script.parentNode?.insertBefore(container, script.nextSibling);
-      renderWidget(container, widgetId);
+    scripts.forEach(mountScript);
+  }
+
+  // On single-page-app sites the embed <script data-widget-id> tag is often
+  // added to the DOM after initial load, or a client-side route change removes
+  // and re-adds it. Watch the document for newly inserted script tags and mount
+  // them when they appear. The observer is set up once and coexists with the
+  // DOMContentLoaded / immediate-run paths; idempotent mounting (via
+  // INITIALIZED_ATTR) prevents duplicates when both fire for the same tag.
+  function observeDynamicInsertions() {
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        mutation.addedNodes.forEach((node) => {
+          if (!(node instanceof Element)) return;
+          if (node.matches?.("script[data-widget-id]")) {
+            mountScript(node as HTMLScriptElement);
+          }
+          // A wrapper element may be inserted with the script tag nested inside.
+          node
+            .querySelectorAll?.<HTMLScriptElement>("script[data-widget-id]")
+            .forEach(mountScript);
+        });
+      }
     });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") {
@@ -1910,4 +1944,6 @@
   } else {
     init();
   }
+
+  observeDynamicInsertions();
 })();
