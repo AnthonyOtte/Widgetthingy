@@ -169,7 +169,12 @@ export function WidgetPreview({
     const j = plainJson(configRef.current);
     lastSentRef.current = j;
     const escaped = j ? j.replace(/</g, "\\u003c") : null;
-    return buildSrcDoc(widgetId, escaped, previewKey);
+    // Cache-bust the bundle with a fresh timestamp per (re)mount, NOT previewKey.
+    // previewKey starts at 0 and only bumps on save, so reusing it made the browser
+    // serve the 1h-max-age cached widget.js — the preview kept running a stale bundle
+    // and config-driven changes (e.g. hiding Load More) never took effect until the
+    // cache expired. Date.now() guarantees each editor mount fetches the latest build.
+    return buildSrcDoc(widgetId, escaped, Date.now());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [widgetId, previewKey]);
 

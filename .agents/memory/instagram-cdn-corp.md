@@ -29,9 +29,14 @@ page, route it through the image proxy. Don't trust a working `curl` as proof it
 `/api/widget.js` is served with `Cache-Control: public, max-age=3600` (good for customer
 embeds). But the admin preview iframe fetches the same URL, so after a bundle fix the
 browser serves the STALE bundle for up to an hour and the preview keeps showing the old
-behavior. The preview's `buildSrcDoc` appends `?t=<previewKey>` to the widget.js URL so
-each preview mount fetches a fresh bundle. Customer `<script>` embeds are unaffected.
+behavior. The preview's `buildSrcDoc` appends `?t=<cacheBust>` to the widget.js URL so
+each preview mount fetches a fresh bundle. The cache-bust value MUST change per iframe
+mount — use `Date.now()`, NOT `previewKey`. `previewKey` starts at 0 and only bumps on
+publish, so reusing it served the stale cached bundle for up to an hour and config-driven
+changes (e.g. hiding Load More) had no visible effect in preview even though the saved
+config was correct. Customer `<script>` embeds are unaffected.
 
 **Why:** verifying a widget fix via screenshot showed blank images even though the served
-bundle already contained the fix — it was pure HTTP cache. Cache-bust the URL (change the
-query string) when testing bundle changes in the browser.
+bundle already contained the fix — it was pure HTTP cache. Same class of bug bit the Load
+More toggle later (stale bundle via stable `?t=previewKey`). Cache-bust with a value that
+changes every mount when the preview must reflect the latest bundle.

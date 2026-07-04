@@ -95,10 +95,40 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
 
 export function StyleSection({ config, onChange }: StyleSectionProps) {
   const style = config?.style ?? {};
-  const [subPage, setSubPage] = useState<"main" | "postStyle" | "loadMore" | "popup" | "css">("main");
+  const [subPage, setSubPage] = useState<"main" | "profileInfo" | "postStyle" | "loadMore" | "popup" | "css">("main");
   const [cssValidation, setCssValidation] = useState<{ ok: boolean; message: string } | null>(null);
 
   const set = (path: string, value: any) => onChange(`style.${path}`, value);
+
+  if (subPage === "profileInfo") {
+    const header = config?.header ?? {};
+    const headerOn = header.show !== false;
+    const rows: { key: string; label: string }[] = [
+      { key: "showAvatar", label: "Profile Picture" },
+      { key: "showName", label: "Name" },
+      { key: "showUsername", label: "Username" },
+      { key: "showPostCount", label: "Posts Count" },
+      { key: "showFollowerCount", label: "Followers Count" },
+      { key: "showFollowingCount", label: "Following Count" },
+    ];
+    return (
+      <SubPageWrapper title="Profile Info" onBack={() => setSubPage("main")}>
+        <div className="space-y-4">
+          <p className="text-xs text-muted-foreground">Choose what to show in the header above your posts.</p>
+          <div className="flex items-center justify-between">
+            <Label className="text-sm">Show Header</Label>
+            <Switch checked={headerOn} onCheckedChange={(v) => onChange("header.show", v)} />
+          </div>
+          {headerOn && rows.map(({ key, label }) => (
+            <div key={key} className="flex items-center justify-between">
+              <Label className="text-sm">{label}</Label>
+              <Switch checked={header[key] !== false} onCheckedChange={(v) => onChange(`header.${key}`, v)} />
+            </div>
+          ))}
+        </div>
+      </SubPageWrapper>
+    );
+  }
 
   if (subPage === "postStyle") {
     const ps = style.postStyle ?? {};
@@ -194,6 +224,18 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
             ))}
           </SelectContent>
         </Select>
+      </div>
+
+      <Separator />
+
+      {/* Display */}
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Display</h3>
+        <SubPageLink
+          label="Profile Info"
+          description={config?.header?.show === false ? "Header hidden" : "Name, username, stats"}
+          onClick={() => setSubPage("profileInfo")}
+        />
       </div>
 
       <Separator />
