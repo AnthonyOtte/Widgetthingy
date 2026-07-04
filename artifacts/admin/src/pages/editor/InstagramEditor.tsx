@@ -15,6 +15,7 @@ import { PostSection } from "./PostSection";
 import { StyleSection } from "./StyleSection";
 import { SettingsSection } from "./SettingsSection";
 import { WidgetPreviewPanel } from "./WidgetPreview";
+import { buildEmbedCode } from "@/lib/embed";
 
 const TABS: EditorTab[] = [
   { id: "sources", label: "Sources", icon: Layers },
@@ -77,7 +78,7 @@ export function InstagramEditor({ widget }: { widget: Widget }) {
     );
   };
 
-  const embedCode = `<script src="${window.location.origin}/api/widget.js" data-widget-id="${id}"></script>`;
+  const embedCode = buildEmbedCode(id);
 
   // When a scrape-based account source is added, Apify runs in the background
   // (~30-60s). Schedule three preview key bumps to auto-refresh the iframe once

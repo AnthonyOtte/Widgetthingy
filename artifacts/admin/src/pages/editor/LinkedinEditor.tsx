@@ -16,6 +16,7 @@ import { LinkedinPostSection } from "./linkedin/LinkedinPostSection";
 import { LinkedinStyleSection } from "./linkedin/LinkedinStyleSection";
 import { LinkedinSettingsSection } from "./linkedin/LinkedinSettingsSection";
 import { WidgetPreviewPanel } from "./WidgetPreview";
+import { buildEmbedCode } from "@/lib/embed";
 
 const TABS: EditorTab[] = [
   { id: "source", label: "Source", icon: Layers },
@@ -86,7 +87,7 @@ export function LinkedinEditor({ widget }: { widget: Widget }) {
     );
   };
 
-  const embedCode = `<script src="${window.location.origin}/api/widget.js" data-widget-id="${id}"></script>`;
+  const embedCode = buildEmbedCode(id);
 
   return (
     <EditorShell

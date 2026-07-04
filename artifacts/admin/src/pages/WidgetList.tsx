@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListWidgetsQueryKey } from "@workspace/api-client-react";
+import { buildEmbedCode } from "@/lib/embed";
 
 type WidgetKind = "instagram" | "google_reviews" | "linkedin";
 
@@ -74,7 +75,7 @@ export function WidgetList() {
   };
 
   const handleCopyEmbed = async (widgetId: string) => {
-    const code = `<script src="${window.location.origin}/api/widget.js" data-widget-id="${widgetId}"></script>`;
+    const code = buildEmbedCode(widgetId);
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(code);

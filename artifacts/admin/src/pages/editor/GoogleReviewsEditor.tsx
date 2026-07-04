@@ -15,6 +15,7 @@ import { GoogleCardSection } from "./google/GoogleCardSection";
 import { GoogleStyleSection } from "./google/GoogleStyleSection";
 import { GoogleSettingsSection } from "./google/GoogleSettingsSection";
 import { WidgetPreviewPanel } from "./WidgetPreview";
+import { buildEmbedCode } from "@/lib/embed";
 
 const TABS: EditorTab[] = [
   { id: "source", label: "Source", icon: Layers },
@@ -84,7 +85,7 @@ export function GoogleReviewsEditor({ widget }: { widget: Widget }) {
     );
   };
 
-  const embedCode = `<script src="${window.location.origin}/api/widget.js" data-widget-id="${id}"></script>`;
+  const embedCode = buildEmbedCode(id);
 
   return (
     <EditorShell
