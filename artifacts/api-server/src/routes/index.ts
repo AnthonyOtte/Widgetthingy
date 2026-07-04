@@ -9,6 +9,7 @@ import linkedinRouter from "./linkedin";
 import tiktokRouter from "./tiktok";
 import feedRouter from "./feed";
 import adminAuthRouter from "./admin-auth";
+import userAuthRouter from "./user-auth";
 import { oauthCallbackRouter, oauthStartRouter } from "./auth";
 import widgetBundleRouter from "./widget-bundle";
 import imageProxyRouter from "./image-proxy";
@@ -93,6 +94,7 @@ router.use(feedRouter); // GET /widgets/:id/feed (public embed data)
 router.use(widgetBundleRouter); // GET /widget.js (public embed script)
 router.use(imageProxyRouter); // GET /image?u= (public CDN media proxy)
 router.use(adminAuthRouter); // POST /auth/login, POST /auth/logout, GET /auth/session
+router.use("/auth/user", userAuthRouter); // end-user auth: register/login/logout/me/magic-link
 router.use(oauthCallbackRouter); // GET /auth/instagram/callback (protected by signed state)
 
 // --- Everything below requires an authenticated admin session ---

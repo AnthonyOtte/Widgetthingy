@@ -70,6 +70,7 @@ autoInstallPeers: false
 
 onlyBuiltDependencies:
   - '@anthonyotte/auth-kit'
+  - bcrypt
   - '@swc/core'
   - esbuild
   - msw

@@ -12,7 +12,7 @@
     "push-force": "drizzle-kit push --force --config ./drizzle.config.ts"
   },
   "dependencies": {
-    "@anthonyotte/auth-kit": "github:AnthonyOtte/auth-kit#v0.3.1",
+    "@anthonyotte/auth-kit": "file:../../vendor/anthonyotte-auth-kit-0.3.1.tgz",
     "drizzle-orm": "catalog:",
     "drizzle-zod": "^0.8.3",
     "pg": "^8.20.0",

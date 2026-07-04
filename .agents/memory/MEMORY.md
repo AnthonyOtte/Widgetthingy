@@ -8,3 +8,5 @@
 - [Widget render isolation & feed pagination](widget-render-isolation.md) — IG renders in Shadow DOM, popup in body-level shadow portal; maxPosts-capped offset/limit paging; Load More fetches from API (grid+slider)
 - [Instagram CDN images blocked cross-origin](instagram-cdn-corp.md) — IG/FB CDN media sends CORP:same-origin → blank cross-origin `<img>`; fix: proxy via /api/image re-serving CORP:cross-origin (curl 200 is misleading)
 - [Apify TikTok actor](apify-tiktok-actor.md) — apidojo/tiktok-scraper takes startUrls+maxItems; free plan returns `{noResults:true}` sentinel (check run LOG not dataset); use APIFY_TIKTOK_ACTOR override
+- [auth-kit integration quirks](auth-kit-integration.md) — table factories leak TTableName generic → use BaseUserAuthFields for row type + cast users to {id:AnyPgColumn}; needs bcrypt@6 direct dep; express4/5 cast
+- [lib/db composite build](lib-db-composite-build.md) — @workspace/db is a composite project ref; consumers read STALE dist/*.d.ts. After schema change rebuild: `pnpm exec tsc -b lib/db --force` (no "build" script exists)

@@ -6,16 +6,24 @@ import { AuthGate } from "@/components/AuthGate";
 import NotFound from "@/pages/not-found";
 import { WidgetList } from "./pages/WidgetList";
 import { WidgetEditor } from "./pages/WidgetEditor";
+import { UserLogin } from "./pages/UserLogin";
+import { UserRegister } from "./pages/UserRegister";
+import { Account } from "./pages/Account";
 
 const queryClient = new QueryClient();
 
-function Router() {
+// The admin widget-management app sits behind the existing admin session
+// (AuthGate). It renders for any route not claimed by the end-user auth pages
+// below.
+function AdminApp() {
   return (
-    <Switch>
-      <Route path="/" component={WidgetList} />
-      <Route path="/widgets/:id" component={WidgetEditor} />
-      <Route component={NotFound} />
-    </Switch>
+    <AuthGate>
+      <Switch>
+        <Route path="/" component={WidgetList} />
+        <Route path="/widgets/:id" component={WidgetEditor} />
+        <Route component={NotFound} />
+      </Switch>
+    </AuthGate>
   );
 }
 
@@ -23,11 +31,16 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AuthGate>
-          <WouterRouter base={import.meta.env.BASE_URL?.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-        </AuthGate>
+        <WouterRouter base={import.meta.env.BASE_URL?.replace(/\/$/, "")}>
+          {/* End-user auth pages live OUTSIDE AuthGate so they are reachable
+              without an admin session. */}
+          <Switch>
+            <Route path="/login" component={UserLogin} />
+            <Route path="/register" component={UserRegister} />
+            <Route path="/account" component={Account} />
+            <Route component={AdminApp} />
+          </Switch>
+        </WouterRouter>
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

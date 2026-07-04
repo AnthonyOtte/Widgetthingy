@@ -5,10 +5,14 @@ import router from "./routes";
 import legalRouter from "./routes/legal";
 import { logger } from "./lib/logger";
 import { assertSecurityConfig } from "./lib/security";
+import { ensureAuthKit } from "./lib/authkit";
 
 // Fail fast before the server starts: never run the admin API without an admin
 // password and a session-signing secret configured.
 assertSecurityConfig();
+// Initialize auth-kit (db + tables + config) once before any request so the
+// end-user auth helpers can read their lazy context.
+ensureAuthKit();
 
 const app: Express = express();
 
