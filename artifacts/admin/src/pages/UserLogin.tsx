@@ -25,7 +25,7 @@ export function UserLogin() {
     setPending(true);
     try {
       await loginUser(email, password);
-      setLocation("/account");
+      setLocation("/");
     } catch (err) {
       setError(err instanceof UserAuthError ? err.message : "Unable to sign in. Please try again.");
     } finally {

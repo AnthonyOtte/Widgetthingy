@@ -21,7 +21,7 @@ export function UserRegister() {
     setPending(true);
     try {
       await registerUser(email, password);
-      setLocation("/account");
+      setLocation("/");
     } catch (err) {
       setError(
         err instanceof UserAuthError ? err.message : "Unable to create account. Please try again.",

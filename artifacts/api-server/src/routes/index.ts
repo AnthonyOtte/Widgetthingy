@@ -13,7 +13,7 @@ import userAuthRouter from "./user-auth";
 import { oauthCallbackRouter, oauthStartRouter } from "./auth";
 import widgetBundleRouter from "./widget-bundle";
 import imageProxyRouter from "./image-proxy";
-import { requireAdmin } from "../middleware/requireAdmin";
+import { requireUser } from "../middleware/requireUser";
 
 const router: IRouter = Router();
 
@@ -97,8 +97,8 @@ router.use(adminAuthRouter); // POST /auth/login, POST /auth/logout, GET /auth/s
 router.use("/auth/user", userAuthRouter); // end-user auth: register/login/logout/me/magic-link
 router.use(oauthCallbackRouter); // GET /auth/instagram/callback (protected by signed state)
 
-// --- Everything below requires an authenticated admin session ---
-router.use(requireAdmin);
+// --- Everything below requires an authenticated user session ---
+router.use(requireUser as any);
 router.use(widgetsRouter);
 router.use(sourcesRouter);
 router.use(postsRouter);

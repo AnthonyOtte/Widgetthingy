@@ -1,13 +1,33 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { sourcesTable, widgetsTable } from "@workspace/db/schema";
-import { eq, asc } from "drizzle-orm";
+import { eq, and, asc } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import type { AuthedRequest } from "../middleware/requireUser";
 
 const router = Router();
 
+// Returns the widget if it exists AND belongs to the current user.
+// Using the same 404-only pattern (never 403) to avoid widget-existence
+// enumeration across users.
+async function assertOwned(widgetId: string, userId: string, res: any): Promise<boolean> {
+  const [widget] = await db
+    .select({ id: widgetsTable.id })
+    .from(widgetsTable)
+    .where(and(eq(widgetsTable.id, widgetId), eq(widgetsTable.userId, userId)))
+    .limit(1);
+  if (!widget) {
+    res.status(404).json({ error: "Widget not found" });
+    return false;
+  }
+  return true;
+}
+
 // GET /widgets/:id/sources
 router.get("/widgets/:id/sources", async (req, res) => {
+  const userId = (req as AuthedRequest).userId;
+  if (!(await assertOwned(req.params.id, userId, res))) return;
+
   const sources = await db
     .select()
     .from(sourcesTable)
@@ -26,23 +46,17 @@ router.get("/widgets/:id/sources", async (req, res) => {
 
 // POST /widgets/:id/sources
 router.post("/widgets/:id/sources", async (req, res) => {
+  const userId = (req as AuthedRequest).userId;
+  if (!(await assertOwned(req.params.id, userId, res))) return;
+
   const { type, value } = req.body;
   if (!type || !value) {
     return res.status(400).json({ error: "type and value are required" });
   }
-  if (!["account", "hashtag"].includes(type)) {
-    return res.status(400).json({ error: "type must be account or hashtag" });
+  if (!["account", "hashtag", "profile", "video"].includes(type)) {
+    return res.status(400).json({ error: "invalid source type" });
   }
 
-  // check widget exists
-  const [widget] = await db
-    .select()
-    .from(widgetsTable)
-    .where(eq(widgetsTable.id, req.params.id))
-    .limit(1);
-  if (!widget) return res.status(404).json({ error: "Widget not found" });
-
-  // get max position
   const existing = await db
     .select()
     .from(sourcesTable)
@@ -54,7 +68,7 @@ router.post("/widgets/:id/sources", async (req, res) => {
     .values({
       id: nanoid(),
       widgetId: req.params.id,
-      type: type as "account" | "hashtag",
+      type: type as "account" | "hashtag" | "profile" | "video",
       value: value.trim(),
       position: maxPos + 1,
     })
@@ -70,6 +84,7 @@ router.post("/widgets/:id/sources", async (req, res) => {
 
 // PUT /widgets/:id/sources/reorder
 router.put("/widgets/:id/sources/reorder", async (req, res) => {
+  const userId = (req as AuthedRequest).userId;
   const { sourceIds } = req.body;
   if (!Array.isArray(sourceIds) || sourceIds.some((s) => typeof s !== "string")) {
     return res.status(400).json({ error: "sourceIds must be an array of strings" });
@@ -78,14 +93,11 @@ router.put("/widgets/:id/sources/reorder", async (req, res) => {
     return res.status(400).json({ error: "sourceIds must not contain duplicates" });
   }
 
-  // Read, validate, and write inside a single transaction so a concurrent
-  // add/remove/reorder can't slip between the existence check and the position
-  // updates and leave the rows in an inconsistent order.
   const outcome = await db.transaction(async (tx) => {
     const widget = await tx
       .select({ id: widgetsTable.id })
       .from(widgetsTable)
-      .where(eq(widgetsTable.id, req.params.id))
+      .where(and(eq(widgetsTable.id, req.params.id), eq(widgetsTable.userId, userId)))
       .limit(1);
     if (widget.length === 0) return { code: 404 as const };
 
@@ -115,9 +127,7 @@ router.put("/widgets/:id/sources/reorder", async (req, res) => {
     return { code: 200 as const, reordered };
   });
 
-  if (outcome.code === 404) {
-    return res.status(404).json({ error: "Widget not found" });
-  }
+  if (outcome.code === 404) return res.status(404).json({ error: "Widget not found" });
   if (outcome.code === 400) {
     return res
       .status(400)
@@ -136,9 +146,10 @@ router.put("/widgets/:id/sources/reorder", async (req, res) => {
 
 // DELETE /widgets/:id/sources/:sourceId
 router.delete("/widgets/:id/sources/:sourceId", async (req, res) => {
-  await db
-    .delete(sourcesTable)
-    .where(eq(sourcesTable.id, req.params.sourceId));
+  const userId = (req as AuthedRequest).userId;
+  if (!(await assertOwned(req.params.id, userId, res))) return;
+
+  await db.delete(sourcesTable).where(eq(sourcesTable.id, req.params.sourceId));
   res.status(204).send();
 });
 

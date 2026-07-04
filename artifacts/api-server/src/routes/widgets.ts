@@ -11,8 +11,9 @@ import {
   tiktokAccountTable,
   type WidgetType,
 } from "@workspace/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import type { AuthedRequest } from "../middleware/requireUser";
 
 const router = Router();
 
@@ -25,27 +26,17 @@ type PlaceRow = typeof googlePlacesTable.$inferSelect;
 type LinkedinRow = typeof linkedinCompanyTable.$inferSelect;
 type TiktokRow = typeof tiktokAccountTable.$inferSelect;
 
-// Instagram connection can come from EITHER an OAuth account or a username
-// scrape source. `scrape` carries cached header data (may be empty on a
-// widget's first load); `scrapeUsername` is the primary account source value,
-// used so the card reads as connected before the first scrape completes.
 type InstagramConn = {
   acct?: AcctRow | null;
   scrape?: ScrapeRow | null;
   scrapeUsername?: string | null;
 };
 
-// TikTok connection: cached account meta (may be empty before the first scrape)
-// plus the primary profile-source handle, so the card reads as connected as soon
-// as a source is added — before the background scrape lands.
 type TiktokConn = {
   account?: TiktokRow | null;
   sourceHandle?: string | null;
 };
 
-// A single response shape for every widget, carrying the discriminating `type`
-// plus connection summaries for whichever source applies. The admin branches on
-// `type` to decide which fields are meaningful.
 function widgetResponse(
   widget: WidgetRow,
   ig?: InstagramConn | null,
@@ -84,8 +75,6 @@ function widgetResponse(
   };
 }
 
-// Load the Instagram connection for a single widget: OAuth account (if any),
-// cached scrape header data, and the primary account-type source value.
 async function loadInstagramConn(widgetId: string): Promise<InstagramConn> {
   const [acct, scrape, sources] = await Promise.all([
     db
@@ -110,8 +99,6 @@ async function loadInstagramConn(widgetId: string): Promise<InstagramConn> {
   return { acct, scrape, scrapeUsername };
 }
 
-// Load the TikTok connection for a single widget: cached account meta plus the
-// primary profile-source handle.
 async function loadTiktokConn(widgetId: string): Promise<TiktokConn> {
   const [account, sources] = await Promise.all([
     db
@@ -130,66 +117,99 @@ async function loadTiktokConn(widgetId: string): Promise<TiktokConn> {
   return { account, sourceHandle };
 }
 
-// GET /widgets - list all
-router.get("/widgets", async (_req, res) => {
+// Returns the widget only if it belongs to userId — 404-safe (no 403 to
+// avoid leaking whether the widget exists for a different user).
+async function getOwnedWidget(widgetId: string, userId: string): Promise<WidgetRow | null> {
+  const [w] = await db
+    .select()
+    .from(widgetsTable)
+    .where(and(eq(widgetsTable.id, widgetId), eq(widgetsTable.userId, userId)))
+    .limit(1);
+  return w ?? null;
+}
+
+// GET /widgets - list only the current user's widgets
+router.get("/widgets", async (req, res) => {
   try {
+    const userId = (req as AuthedRequest).userId;
     const widgets = await db
       .select()
       .from(widgetsTable)
+      .where(eq(widgetsTable.userId, userId))
       .orderBy(desc(widgetsTable.createdAt));
 
-    const accountMap = await db
-      .select()
-      .from(instagramAccountsTable)
-      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
+    const widgetIds = widgets.map((w) => w.id);
+    if (widgetIds.length === 0) return res.json([]);
 
-    const placeMap = await db
-      .select()
-      .from(googlePlacesTable)
-      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
+    const [accountMap, placeMap, linkedinMap, tiktokMap, scrapeMap, accountSourceMap, tiktokSourceMap] =
+      await Promise.all([
+        db
+          .select()
+          .from(instagramAccountsTable)
+          .then((rows) =>
+            Object.fromEntries(
+              rows.filter((r) => widgetIds.includes(r.widgetId)).map((r) => [r.widgetId, r])
+            )
+          ),
+        db
+          .select()
+          .from(googlePlacesTable)
+          .then((rows) =>
+            Object.fromEntries(
+              rows.filter((r) => widgetIds.includes(r.widgetId)).map((r) => [r.widgetId, r])
+            )
+          ),
+        db
+          .select()
+          .from(linkedinCompanyTable)
+          .then((rows) =>
+            Object.fromEntries(
+              rows.filter((r) => widgetIds.includes(r.widgetId)).map((r) => [r.widgetId, r])
+            )
+          ),
+        db
+          .select()
+          .from(tiktokAccountTable)
+          .then((rows) =>
+            Object.fromEntries(
+              rows.filter((r) => widgetIds.includes(r.widgetId)).map((r) => [r.widgetId, r])
+            )
+          ),
+        db
+          .select()
+          .from(instagramScrapeStateTable)
+          .then((rows) =>
+            Object.fromEntries(
+              rows.filter((r) => widgetIds.includes(r.widgetId)).map((r) => [r.widgetId, r])
+            )
+          ),
+        db
+          .select()
+          .from(sourcesTable)
+          .where(eq(sourcesTable.type, "account"))
+          .orderBy(sourcesTable.position)
+          .then((rows) => {
+            const map: Record<string, string> = {};
+            for (const r of rows)
+              if (widgetIds.includes(r.widgetId) && !(r.widgetId in map))
+                map[r.widgetId] = r.value;
+            return map;
+          }),
+        db
+          .select()
+          .from(sourcesTable)
+          .where(eq(sourcesTable.type, "profile"))
+          .orderBy(sourcesTable.position)
+          .then((rows) => {
+            const map: Record<string, string> = {};
+            for (const r of rows)
+              if (widgetIds.includes(r.widgetId) && !(r.widgetId in map))
+                map[r.widgetId] = r.value;
+            return map;
+          }),
+      ]);
 
-    const linkedinMap = await db
-      .select()
-      .from(linkedinCompanyTable)
-      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
-
-    const tiktokMap = await db
-      .select()
-      .from(tiktokAccountTable)
-      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
-
-    const scrapeMap = await db
-      .select()
-      .from(instagramScrapeStateTable)
-      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
-
-    // Primary account-type source per widget (lowest position wins), used to
-    // show a scrape-based widget as connected before its first scrape lands.
-    const accountSourceMap = await db
-      .select()
-      .from(sourcesTable)
-      .where(eq(sourcesTable.type, "account"))
-      .orderBy(sourcesTable.position)
-      .then((rows) => {
-        const map: Record<string, string> = {};
-        for (const r of rows) if (!(r.widgetId in map)) map[r.widgetId] = r.value;
-        return map;
-      });
-
-    // Primary profile-type source per widget, used to show a TikTok widget as
-    // connected before its first scrape lands.
-    const tiktokSourceMap = await db
-      .select()
-      .from(sourcesTable)
-      .where(eq(sourcesTable.type, "profile"))
-      .orderBy(sourcesTable.position)
-      .then((rows) => {
-        const map: Record<string, string> = {};
-        for (const r of rows) if (!(r.widgetId in map)) map[r.widgetId] = r.value;
-        return map;
-      });
-
-    res.json(
+    return res.json(
       widgets.map((w) =>
         widgetResponse(
           w,
@@ -208,12 +228,13 @@ router.get("/widgets", async (_req, res) => {
       )
     );
   } catch (err) {
-    res.status(500).json({ error: "Failed to list widgets" });
+    return res.status(500).json({ error: "Failed to list widgets" });
   }
 });
 
-// POST /widgets - create
+// POST /widgets - create (stamped with the current user's id)
 router.post("/widgets", async (req, res) => {
+  const userId = (req as AuthedRequest).userId;
   const { name, type } = req.body;
   if (!name || typeof name !== "string") {
     return res.status(400).json({ error: "name is required" });
@@ -224,10 +245,9 @@ router.post("/widgets", async (req, res) => {
   try {
     const [widget] = await db
       .insert(widgetsTable)
-      .values({ id, name: name.trim(), type: widgetType })
+      .values({ id, name: name.trim(), type: widgetType, userId })
       .returning();
 
-    // create default config appropriate to the widget type
     await db
       .insert(widgetConfigsTable)
       .values({
@@ -245,12 +265,8 @@ router.post("/widgets", async (req, res) => {
 
 // GET /widgets/:id
 router.get("/widgets/:id", async (req, res) => {
-  const [widget] = await db
-    .select()
-    .from(widgetsTable)
-    .where(eq(widgetsTable.id, req.params.id))
-    .limit(1);
-
+  const userId = (req as AuthedRequest).userId;
+  const widget = await getOwnedWidget(req.params.id, userId);
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
   const [ig, place, linkedin, tiktok] = await Promise.all([
@@ -275,6 +291,7 @@ router.get("/widgets/:id", async (req, res) => {
 
 // PUT /widgets/:id - update name
 router.put("/widgets/:id", async (req, res) => {
+  const userId = (req as AuthedRequest).userId;
   const { name } = req.body;
   if (!name || typeof name !== "string") {
     return res.status(400).json({ error: "name is required" });
@@ -283,7 +300,7 @@ router.put("/widgets/:id", async (req, res) => {
   const [widget] = await db
     .update(widgetsTable)
     .set({ name: name.trim(), updatedAt: new Date() })
-    .where(eq(widgetsTable.id, req.params.id))
+    .where(and(eq(widgetsTable.id, req.params.id), eq(widgetsTable.userId, userId)))
     .returning();
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
@@ -310,12 +327,19 @@ router.put("/widgets/:id", async (req, res) => {
 
 // DELETE /widgets/:id
 router.delete("/widgets/:id", async (req, res) => {
-  await db.delete(widgetsTable).where(eq(widgetsTable.id, req.params.id));
+  const userId = (req as AuthedRequest).userId;
+  await db
+    .delete(widgetsTable)
+    .where(and(eq(widgetsTable.id, req.params.id), eq(widgetsTable.userId, userId)));
   res.status(204).send();
 });
 
 // GET /widgets/:id/config
 router.get("/widgets/:id/config", async (req, res) => {
+  const userId = (req as AuthedRequest).userId;
+  const widget = await getOwnedWidget(req.params.id, userId);
+  if (!widget) return res.status(404).json({ error: "Widget not found" });
+
   let [cfg] = await db
     .select()
     .from(widgetConfigsTable)
@@ -323,14 +347,6 @@ router.get("/widgets/:id/config", async (req, res) => {
     .limit(1);
 
   if (!cfg) {
-    // widget must exist
-    const [widget] = await db
-      .select()
-      .from(widgetsTable)
-      .where(eq(widgetsTable.id, req.params.id))
-      .limit(1);
-    if (!widget) return res.status(404).json({ error: "Widget not found" });
-
     const [created] = await db
       .insert(widgetConfigsTable)
       .values({
@@ -347,6 +363,10 @@ router.get("/widgets/:id/config", async (req, res) => {
 
 // PUT /widgets/:id/config
 router.put("/widgets/:id/config", async (req, res) => {
+  const userId = (req as AuthedRequest).userId;
+  const widget = await getOwnedWidget(req.params.id, userId);
+  if (!widget) return res.status(404).json({ error: "Widget not found" });
+
   const [existing] = await db
     .select()
     .from(widgetConfigsTable)
@@ -354,13 +374,6 @@ router.put("/widgets/:id/config", async (req, res) => {
     .limit(1);
 
   if (!existing) {
-    const [widget] = await db
-      .select()
-      .from(widgetsTable)
-      .where(eq(widgetsTable.id, req.params.id))
-      .limit(1);
-    if (!widget) return res.status(404).json({ error: "Widget not found" });
-
     const [created] = await db
       .insert(widgetConfigsTable)
       .values({ id: nanoid(), widgetId: req.params.id, config: req.body })
@@ -379,6 +392,10 @@ router.put("/widgets/:id/config", async (req, res) => {
 
 // GET /widgets/:id/account
 router.get("/widgets/:id/account", async (req, res) => {
+  const userId = (req as AuthedRequest).userId;
+  const widget = await getOwnedWidget(req.params.id, userId);
+  if (!widget) return res.status(404).json({ error: "Widget not found" });
+
   const [acct] = await db
     .select()
     .from(instagramAccountsTable)
@@ -468,15 +485,11 @@ function defaultInstagramConfig() {
   };
 }
 
-// Google config is namespaced under `google` so its layout/filters/style/etc.
-// never collide with the Instagram config that lives at the top level. A given
-// widget row only ever holds one shape, but this keeps a single WidgetConfig
-// type unambiguous for the admin and the embed bundle.
 function defaultGoogleConfig() {
   return {
     google: {
       layout: {
-        type: "grid", // grid | list | carousel | badge
+        type: "grid",
         columns: 3,
         gap: "16px",
         width: "100%",
@@ -504,9 +517,9 @@ function defaultGoogleConfig() {
         border: true,
       },
       filters: { minRating: 0 },
-      sorting: "relevant", // relevant | newest | highest | lowest
+      sorting: "relevant",
       style: {
-        colorScheme: "light", // light | dark
+        colorScheme: "light",
         bgColor: "#ffffff",
         textColor: "#1a1a1a",
         accentColor: "#4285F4",
@@ -518,14 +531,11 @@ function defaultGoogleConfig() {
   };
 }
 
-// LinkedIn config is namespaced under `linkedin` (same reasoning as `google`):
-// its layout/header/post/style never collide with the Instagram config that
-// lives at the top level, keeping a single WidgetConfig type unambiguous.
 function defaultLinkedinConfig() {
   return {
     linkedin: {
       layout: {
-        type: "grid", // grid | list | carousel | masonry
+        type: "grid",
         columns: 3,
         gap: "16px",
         width: "100%",
@@ -554,13 +564,13 @@ function defaultLinkedinConfig() {
           linkedinLogo: true,
         },
         textMaxLength: 280,
-        clickAction: "linkedin", // linkedin | none
+        clickAction: "linkedin",
       },
       style: {
-        colorScheme: "light", // light | dark
+        colorScheme: "light",
         bgColor: "#ffffff",
         textColor: "#1a1a1a",
-        accentColor: "#0a66c2", // LinkedIn brand blue
+        accentColor: "#0a66c2",
         borderColor: "#e0e0e0",
         customCss: "",
       },
@@ -569,14 +579,11 @@ function defaultLinkedinConfig() {
   };
 }
 
-// TikTok config is namespaced under `tiktok` (same reasoning as `google` and
-// `linkedin`): its layout/header/post/style never collide with the Instagram
-// config at the top level, keeping a single WidgetConfig type unambiguous.
 function defaultTiktokConfig() {
   return {
     tiktok: {
       layout: {
-        type: "grid", // grid | list | carousel | masonry
+        type: "grid",
         columns: 3,
         gap: "12px",
         width: "100%",
@@ -603,15 +610,15 @@ function defaultTiktokConfig() {
           comments: true,
           tiktokLogo: true,
         },
-        aspectRatio: "9:16", // 9:16 | 1:1
+        aspectRatio: "9:16",
         captionMaxLength: 120,
-        clickAction: "tiktok", // tiktok | none
+        clickAction: "tiktok",
       },
       style: {
-        colorScheme: "light", // light | dark
+        colorScheme: "light",
         bgColor: "#ffffff",
         textColor: "#161823",
-        accentColor: "#fe2c55", // TikTok brand red
+        accentColor: "#fe2c55",
         borderColor: "#e0e0e0",
         customCss: "",
       },

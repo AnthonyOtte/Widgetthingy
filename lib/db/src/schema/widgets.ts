@@ -8,6 +8,7 @@ export const widgetsTable = pgTable("widgets", {
   type: text("type", { enum: ["instagram", "google_reviews", "linkedin", "tiktok"] })
     .notNull()
     .default("instagram"),
+  userId: text("user_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
