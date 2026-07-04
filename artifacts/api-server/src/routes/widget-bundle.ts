@@ -10,6 +10,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 router.get("/widget.js", (req, res) => {
   // Look for the built widget bundle
   const bundlePaths = [
+    // Bundled production layout: __dirname is the esbuild `dist/` output dir,
+    // so the committed bundle sits one level up in `widget-bundle/`.
+    path.join(__dirname, "../widget-bundle/widget.js"),
+    // Source-tree layout (e.g. running from `src/routes/`).
     path.join(__dirname, "../../widget-bundle/widget.js"),
     path.join(process.cwd(), "widget-bundle/widget.js"),
     path.join(process.cwd(), "../widget/dist/widget.js"),
