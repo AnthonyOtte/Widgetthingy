@@ -57,7 +57,17 @@ own DOM.
   network feed fetch, 1 live stage.
 - The inline bundle re-run has `currentScript===null` ⇒ `API_BASE=""` ⇒ relative
   `/api/...` feed URL, which resolves against the parent base in `about:srcdoc` (works
-  same-origin/proxied). Strip stale `<head>` `<style>` (not `#preview-base`) each
+  same-origin/proxied).
+- **srcdoc gotcha:** inside an `about:srcdoc` iframe `window.location.origin === "null"`
+  (string). So the controller's `WIDGET_JS` bundle URL must NOT be built from the
+  iframe's own `window.location.origin` — that yields `null/api/widget.js`, which the
+  browser treats as a *relative* URL, resolves to `/null/api/widget.js`, and the admin
+  SPA fallback serves `index.html` (200, text/html). The bundle never loads and the
+  preview is silently blank (no error — fetch "succeeds"). Inject the origin as a
+  literal from the parent (`${JSON.stringify(window.location.origin)}` in `buildSrcDoc`,
+  evaluated in the parent React context) instead. Relative `/api/...` from the *bundle*
+  still works because it resolves against the parent base URL; only an origin-prefixed
+  URL is affected. Strip stale `<head>` `<style>` (not `#preview-base`) each
   render so removed Google/LinkedIn `customCss` doesn't linger (Instagram CSS lives in
   shadow DOM inside the stage, removed with it).
 - Guards: only override when config is a non-empty object (initial `{}` ⇒ no override,

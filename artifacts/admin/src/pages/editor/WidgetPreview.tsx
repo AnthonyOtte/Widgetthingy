@@ -47,10 +47,13 @@ function buildSrcDoc(widgetId: string, initialOverride: string | null, cacheBust
   const controller = `
 (function(){
   var WIDGET_ID = ${JSON.stringify(widgetId)};
-  // Cache-bust the bundle per mount so the preview always runs the latest widget
-  // build (the bundle is served with a 1h max-age for customer embeds; the admin
+  // The origin is injected from the parent document, NOT read here: inside an
+  // about:srcdoc iframe window.location.origin is "null", which would make the
+  // bundle URL resolve to the admin SPA fallback (index.html) and silently render
+  // nothing. Cache-bust the bundle per mount so the preview always runs the latest
+  // widget build (the bundle has a 1h max-age for customer embeds; the admin
   // preview must reflect fixes immediately). Customer <script> tags are unaffected.
-  var WIDGET_JS = window.location.origin + "/api/widget.js?t=" + ${JSON.stringify(String(cacheBust))};
+  var WIDGET_JS = ${JSON.stringify(window.location.origin)} + "/api/widget.js?t=" + ${JSON.stringify(String(cacheBust))};
   var override = ${initialOverride != null ? initialOverride : "null"};
   var cache = {};
   var bundleText = null;
