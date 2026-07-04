@@ -31,4 +31,13 @@ export interface Widget {
   linkedinFollowerCount?: number | null;
   /** @nullable */
   linkedinLogoUrl?: string | null;
+  tiktokConnected?: boolean;
+  /** @nullable */
+  tiktokUsername?: string | null;
+  /** @nullable */
+  tiktokName?: string | null;
+  /** @nullable */
+  tiktokFollowerCount?: number | null;
+  /** @nullable */
+  tiktokAvatarUrl?: string | null;
 }

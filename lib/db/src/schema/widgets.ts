@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 export const widgetsTable = pgTable("widgets", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  type: text("type", { enum: ["instagram", "google_reviews", "linkedin"] })
+  type: text("type", { enum: ["instagram", "google_reviews", "linkedin", "tiktok"] })
     .notNull()
     .default("instagram"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

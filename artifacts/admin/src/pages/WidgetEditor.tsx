@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { InstagramEditor } from "./editor/InstagramEditor";
 import { GoogleReviewsEditor } from "./editor/GoogleReviewsEditor";
 import { LinkedinEditor } from "./editor/LinkedinEditor";
+import { TiktokEditor } from "./editor/TiktokEditor";
 
 export function WidgetEditor() {
   const { id } = useParams<{ id: string }>();
@@ -33,5 +34,6 @@ export function WidgetEditor() {
 
   if (widget.type === "google_reviews") return <GoogleReviewsEditor widget={widget} />;
   if (widget.type === "linkedin") return <LinkedinEditor widget={widget} />;
+  if (widget.type === "tiktok") return <TiktokEditor widget={widget} />;
   return <InstagramEditor widget={widget} />;
 }

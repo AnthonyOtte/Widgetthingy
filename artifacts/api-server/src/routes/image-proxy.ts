@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-// Public media proxy. Instagram/Facebook CDN media is served with
+// Public media proxy. Instagram/Facebook/TikTok CDN media is served with
 // `Cross-Origin-Resource-Policy: same-origin`, which browsers enforce for
 // cross-origin <img>/<video>, so embedding those URLs directly on a customer
 // page renders them blank (net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin). This
@@ -11,10 +11,11 @@ import { pipeline } from "node:stream/promises";
 
 const router: IRouter = Router();
 
-// End-anchored allowlist: only Meta CDN hosts over https are fetchable, so this
-// can never be turned into an open relay / SSRF vector. Both alternatives are
-// anchored with (^|\.) ... $ and escape their dots.
-const ALLOWED_HOST = /(^|\.)cdninstagram\.com$|(^|\.)fbcdn\.net$/i;
+// End-anchored allowlist: only Meta and TikTok/ByteDance CDN hosts over https
+// are fetchable, so this can never be turned into an open relay / SSRF vector.
+// Each alternative is anchored with (^|\.) ... $ and escapes its dots.
+const ALLOWED_HOST =
+  /(^|\.)cdninstagram\.com$|(^|\.)fbcdn\.net$|(^|\.)tiktokcdn\.com$|(^|\.)tiktokcdn-us\.com$|(^|\.)tiktokcdn-eu\.com$|(^|\.)muscdn\.com$|(^|\.)ibytedtos\.com$|(^|\.)bytecdn\.[a-z.]+$/i;
 
 const CONNECT_TIMEOUT_MS = 15000;
 

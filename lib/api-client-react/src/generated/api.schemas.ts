@@ -16,6 +16,7 @@ export const WidgetType = {
   instagram: 'instagram',
   google_reviews: 'google_reviews',
   linkedin: 'linkedin',
+  tiktok: 'tiktok',
 } as const;
 
 export interface Widget {
@@ -42,6 +43,15 @@ export interface Widget {
   linkedinFollowerCount?: number | null;
   /** @nullable */
   linkedinLogoUrl?: string | null;
+  tiktokConnected?: boolean;
+  /** @nullable */
+  tiktokUsername?: string | null;
+  /** @nullable */
+  tiktokName?: string | null;
+  /** @nullable */
+  tiktokFollowerCount?: number | null;
+  /** @nullable */
+  tiktokAvatarUrl?: string | null;
 }
 
 export type WidgetInputType = typeof WidgetInputType[keyof typeof WidgetInputType];
@@ -51,6 +61,7 @@ export const WidgetInputType = {
   instagram: 'instagram',
   google_reviews: 'google_reviews',
   linkedin: 'linkedin',
+  tiktok: 'tiktok',
 } as const;
 
 export interface WidgetInput {
@@ -411,6 +422,105 @@ export interface LinkedinWidgetConfig {
   settings?: LinkedinWidgetConfigSettings;
 }
 
+export type TiktokWidgetConfigLayoutType = typeof TiktokWidgetConfigLayoutType[keyof typeof TiktokWidgetConfigLayoutType];
+
+
+export const TiktokWidgetConfigLayoutType = {
+  grid: 'grid',
+  list: 'list',
+  carousel: 'carousel',
+  masonry: 'masonry',
+} as const;
+
+export type TiktokWidgetConfigPostAspectRatio = typeof TiktokWidgetConfigPostAspectRatio[keyof typeof TiktokWidgetConfigPostAspectRatio];
+
+
+export const TiktokWidgetConfigPostAspectRatio = {
+  '9:16': '9:16',
+  '1:1': '1:1',
+} as const;
+
+export type TiktokWidgetConfigPostClickAction = typeof TiktokWidgetConfigPostClickAction[keyof typeof TiktokWidgetConfigPostClickAction];
+
+
+export const TiktokWidgetConfigPostClickAction = {
+  tiktok: 'tiktok',
+  none: 'none',
+} as const;
+
+export type TiktokWidgetConfigStyleColorScheme = typeof TiktokWidgetConfigStyleColorScheme[keyof typeof TiktokWidgetConfigStyleColorScheme];
+
+
+export const TiktokWidgetConfigStyleColorScheme = {
+  light: 'light',
+  dark: 'dark',
+} as const;
+
+export type TiktokWidgetConfigLayoutSliderSettings = {
+  autoplay?: boolean;
+  autoplayInterval?: number;
+  loop?: boolean;
+  arrows?: boolean;
+};
+
+export type TiktokWidgetConfigLayout = {
+  type?: TiktokWidgetConfigLayoutType;
+  columns?: number;
+  gap?: string;
+  width?: string;
+  maxPosts?: number;
+  sliderSettings?: TiktokWidgetConfigLayoutSliderSettings;
+};
+
+export type TiktokWidgetConfigHeader = {
+  show?: boolean;
+  showAvatar?: boolean;
+  showName?: boolean;
+  showHandle?: boolean;
+  showFollowers?: boolean;
+  showFollowButton?: boolean;
+  title?: string;
+};
+
+export type TiktokWidgetConfigPostElements = {
+  cover?: boolean;
+  caption?: boolean;
+  author?: boolean;
+  date?: boolean;
+  views?: boolean;
+  likes?: boolean;
+  comments?: boolean;
+  tiktokLogo?: boolean;
+};
+
+export type TiktokWidgetConfigPost = {
+  elements?: TiktokWidgetConfigPostElements;
+  aspectRatio?: TiktokWidgetConfigPostAspectRatio;
+  captionMaxLength?: number;
+  clickAction?: TiktokWidgetConfigPostClickAction;
+};
+
+export type TiktokWidgetConfigStyle = {
+  colorScheme?: TiktokWidgetConfigStyleColorScheme;
+  bgColor?: string;
+  textColor?: string;
+  accentColor?: string;
+  borderColor?: string;
+  customCss?: string;
+};
+
+export type TiktokWidgetConfigSettings = {
+  showBranding?: boolean;
+};
+
+export interface TiktokWidgetConfig {
+  layout?: TiktokWidgetConfigLayout;
+  header?: TiktokWidgetConfigHeader;
+  post?: TiktokWidgetConfigPost;
+  style?: TiktokWidgetConfigStyle;
+  settings?: TiktokWidgetConfigSettings;
+}
+
 export interface WidgetConfig {
   sources?: Source[];
   filters?: FiltersConfig;
@@ -423,6 +533,7 @@ export interface WidgetConfig {
   settings?: SettingsConfig;
   google?: GoogleWidgetConfig;
   linkedin?: LinkedinWidgetConfig;
+  tiktok?: TiktokWidgetConfig;
 }
 
 export type SourceInputType = typeof SourceInputType[keyof typeof SourceInputType];
@@ -590,6 +701,89 @@ export interface LinkedinResponse {
   posts: LinkedinPost[];
   total: number;
   company?: LinkedinCompany | null;
+}
+
+export type TiktokSourceType = typeof TiktokSourceType[keyof typeof TiktokSourceType];
+
+
+export const TiktokSourceType = {
+  profile: 'profile',
+  hashtag: 'hashtag',
+  video: 'video',
+} as const;
+
+export interface TiktokSource {
+  id: string;
+  type: TiktokSourceType;
+  value: string;
+  position?: number;
+}
+
+export type TiktokSourceInputType = typeof TiktokSourceInputType[keyof typeof TiktokSourceInputType];
+
+
+export const TiktokSourceInputType = {
+  profile: 'profile',
+  hashtag: 'hashtag',
+  video: 'video',
+} as const;
+
+export interface TiktokSourceInput {
+  type: TiktokSourceInputType;
+  value: string;
+}
+
+export interface TiktokSourceOrderInput {
+  sourceIds: string[];
+}
+
+export interface TiktokAccount {
+  /** @nullable */
+  handle?: string | null;
+  /** @nullable */
+  displayName?: string | null;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** @nullable */
+  profileUrl?: string | null;
+  /** @nullable */
+  followerCount?: number | null;
+  /** @nullable */
+  videoCount?: number | null;
+}
+
+export interface TiktokPost {
+  id: string;
+  /** @nullable */
+  caption?: string | null;
+  /** @nullable */
+  postUrl?: string | null;
+  /** @nullable */
+  coverUrl?: string | null;
+  /** @nullable */
+  videoUrl?: string | null;
+  /** @nullable */
+  authorName?: string | null;
+  /** @nullable */
+  authorHandle?: string | null;
+  /** @nullable */
+  authorAvatarUrl?: string | null;
+  /** @nullable */
+  likeCount?: number | null;
+  /** @nullable */
+  commentCount?: number | null;
+  /** @nullable */
+  viewCount?: number | null;
+  /** @nullable */
+  shareCount?: number | null;
+  /** @nullable */
+  publishedAt?: string | null;
+}
+
+export interface TiktokResponse {
+  posts: TiktokPost[];
+  total: number;
+  account?: TiktokAccount | null;
 }
 
 export interface LoginInput {

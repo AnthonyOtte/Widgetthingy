@@ -15,6 +15,7 @@ import type { PostConfig } from './postConfig';
 import type { SettingsConfig } from './settingsConfig';
 import type { Source } from './source';
 import type { StyleConfig } from './styleConfig';
+import type { TiktokWidgetConfig } from './tiktokWidgetConfig';
 import type { WidgetConfigSorting } from './widgetConfigSorting';
 
 export interface WidgetConfig {
@@ -29,4 +30,5 @@ export interface WidgetConfig {
   settings?: SettingsConfig;
   google?: GoogleWidgetConfig;
   linkedin?: LinkedinWidgetConfig;
+  tiktok?: TiktokWidgetConfig;
 }

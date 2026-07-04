@@ -37,6 +37,10 @@ import type {
   Source,
   SourceInput,
   SourceOrderInput,
+  TiktokResponse,
+  TiktokSource,
+  TiktokSourceInput,
+  TiktokSourceOrderInput,
   Widget,
   WidgetConfig,
   WidgetInput
@@ -1758,6 +1762,376 @@ export function useFetchWidgetLinkedinPosts<TData = Awaited<ReturnType<typeof fe
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getFetchWidgetLinkedinPostsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListTiktokSourcesUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/tiktok-sources`
+}
+
+/**
+ * @summary List TikTok sources for a widget
+ */
+export const listTiktokSources = async (id: string, options?: RequestInit): Promise<TiktokSource[]> => {
+
+  return customFetch<TiktokSource[]>(getListTiktokSourcesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTiktokSourcesQueryKey = (id: string,) => {
+    return [
+    `/api/widgets/${id}/tiktok-sources`
+    ] as const;
+    }
+
+
+export const getListTiktokSourcesQueryOptions = <TData = Awaited<ReturnType<typeof listTiktokSources>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTiktokSources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTiktokSourcesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTiktokSources>>> = ({ signal }) => listTiktokSources(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTiktokSources>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListTiktokSourcesQueryResult = NonNullable<Awaited<ReturnType<typeof listTiktokSources>>>
+export type ListTiktokSourcesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List TikTok sources for a widget
+ */
+
+export function useListTiktokSources<TData = Awaited<ReturnType<typeof listTiktokSources>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTiktokSources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListTiktokSourcesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAddTiktokSourceUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/tiktok-sources`
+}
+
+/**
+ * @summary Add a TikTok profile, hashtag, or video source
+ */
+export const addTiktokSource = async (id: string,
+    tiktokSourceInput: TiktokSourceInput, options?: RequestInit): Promise<TiktokSource> => {
+
+  return customFetch<TiktokSource>(getAddTiktokSourceUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      tiktokSourceInput,)
+  }
+);}
+
+
+
+
+export const getAddTiktokSourceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addTiktokSource>>, TError,{id: string;data: BodyType<TiktokSourceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addTiktokSource>>, TError,{id: string;data: BodyType<TiktokSourceInput>}, TContext> => {
+
+const mutationKey = ['addTiktokSource'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addTiktokSource>>, {id: string;data: BodyType<TiktokSourceInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addTiktokSource(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddTiktokSourceMutationResult = NonNullable<Awaited<ReturnType<typeof addTiktokSource>>>
+    export type AddTiktokSourceMutationBody = BodyType<TiktokSourceInput>
+    export type AddTiktokSourceMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Add a TikTok profile, hashtag, or video source
+ */
+export const useAddTiktokSource = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addTiktokSource>>, TError,{id: string;data: BodyType<TiktokSourceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addTiktokSource>>,
+        TError,
+        {id: string;data: BodyType<TiktokSourceInput>},
+        TContext
+      > => {
+      return useMutation(getAddTiktokSourceMutationOptions(options));
+    }
+
+export const getReorderTiktokSourcesUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/tiktok-sources/reorder`
+}
+
+/**
+ * @summary Reorder a widget's TikTok sources
+ */
+export const reorderTiktokSources = async (id: string,
+    tiktokSourceOrderInput: TiktokSourceOrderInput, options?: RequestInit): Promise<TiktokSource[]> => {
+
+  return customFetch<TiktokSource[]>(getReorderTiktokSourcesUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      tiktokSourceOrderInput,)
+  }
+);}
+
+
+
+
+export const getReorderTiktokSourcesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderTiktokSources>>, TError,{id: string;data: BodyType<TiktokSourceOrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderTiktokSources>>, TError,{id: string;data: BodyType<TiktokSourceOrderInput>}, TContext> => {
+
+const mutationKey = ['reorderTiktokSources'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderTiktokSources>>, {id: string;data: BodyType<TiktokSourceOrderInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reorderTiktokSources(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderTiktokSourcesMutationResult = NonNullable<Awaited<ReturnType<typeof reorderTiktokSources>>>
+    export type ReorderTiktokSourcesMutationBody = BodyType<TiktokSourceOrderInput>
+    export type ReorderTiktokSourcesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Reorder a widget's TikTok sources
+ */
+export const useReorderTiktokSources = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderTiktokSources>>, TError,{id: string;data: BodyType<TiktokSourceOrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reorderTiktokSources>>,
+        TError,
+        {id: string;data: BodyType<TiktokSourceOrderInput>},
+        TContext
+      > => {
+      return useMutation(getReorderTiktokSourcesMutationOptions(options));
+    }
+
+export const getDeleteTiktokSourceUrl = (id: string,
+    sourceId: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/tiktok-sources/${sourceId}`
+}
+
+/**
+ * @summary Delete a TikTok source
+ */
+export const deleteTiktokSource = async (id: string,
+    sourceId: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteTiktokSourceUrl(id,sourceId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteTiktokSourceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTiktokSource>>, TError,{id: string;sourceId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteTiktokSource>>, TError,{id: string;sourceId: string}, TContext> => {
+
+const mutationKey = ['deleteTiktokSource'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteTiktokSource>>, {id: string;sourceId: string}> = (props) => {
+          const {id,sourceId} = props ?? {};
+
+          return  deleteTiktokSource(id,sourceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteTiktokSourceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteTiktokSource>>>
+
+    export type DeleteTiktokSourceMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a TikTok source
+ */
+export const useDeleteTiktokSource = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTiktokSource>>, TError,{id: string;sourceId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteTiktokSource>>,
+        TError,
+        {id: string;sourceId: string},
+        TContext
+      > => {
+      return useMutation(getDeleteTiktokSourceMutationOptions(options));
+    }
+
+export const getFetchWidgetTiktokPostsUrl = (id: string,) => {
+
+
+
+
+  return `/api/widgets/${id}/tiktok-posts`
+}
+
+/**
+ * @summary Get cached TikTok posts for a widget
+ */
+export const fetchWidgetTiktokPosts = async (id: string, options?: RequestInit): Promise<TiktokResponse> => {
+
+  return customFetch<TiktokResponse>(getFetchWidgetTiktokPostsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getFetchWidgetTiktokPostsQueryKey = (id: string,) => {
+    return [
+    `/api/widgets/${id}/tiktok-posts`
+    ] as const;
+    }
+
+
+export const getFetchWidgetTiktokPostsQueryOptions = <TData = Awaited<ReturnType<typeof fetchWidgetTiktokPosts>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof fetchWidgetTiktokPosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFetchWidgetTiktokPostsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof fetchWidgetTiktokPosts>>> = ({ signal }) => fetchWidgetTiktokPosts(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof fetchWidgetTiktokPosts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type FetchWidgetTiktokPostsQueryResult = NonNullable<Awaited<ReturnType<typeof fetchWidgetTiktokPosts>>>
+export type FetchWidgetTiktokPostsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get cached TikTok posts for a widget
+ */
+
+export function useFetchWidgetTiktokPosts<TData = Awaited<ReturnType<typeof fetchWidgetTiktokPosts>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof fetchWidgetTiktokPosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getFetchWidgetTiktokPostsQueryOptions(id,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

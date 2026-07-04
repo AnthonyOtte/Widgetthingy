@@ -244,11 +244,80 @@
     settings?: { showBranding?: boolean };
   }
 
+  interface TiktokPostItem {
+    id: string;
+    caption: string | null;
+    postUrl: string | null;
+    coverUrl: string | null;
+    videoUrl: string | null;
+    authorName: string | null;
+    authorHandle: string | null;
+    authorAvatarUrl: string | null;
+    likeCount: number | null;
+    commentCount: number | null;
+    viewCount: number | null;
+    shareCount: number | null;
+    publishedAt: string | null;
+  }
+
+  interface TiktokAccountMeta {
+    handle: string | null;
+    displayName: string | null;
+    avatarUrl: string | null;
+    profileUrl: string | null;
+    followerCount: number | null;
+    videoCount: number | null;
+  }
+
+  interface TiktokConfig {
+    layout?: {
+      type?: "grid" | "list" | "carousel" | "masonry";
+      columns?: number;
+      gap?: string;
+      width?: string;
+      maxPosts?: number;
+      sliderSettings?: { autoplay?: boolean; autoplayInterval?: number; loop?: boolean; arrows?: boolean };
+    };
+    header?: {
+      show?: boolean;
+      showAvatar?: boolean;
+      showName?: boolean;
+      showHandle?: boolean;
+      showFollowers?: boolean;
+      showFollowButton?: boolean;
+      title?: string;
+    };
+    post?: {
+      elements?: {
+        cover?: boolean;
+        caption?: boolean;
+        author?: boolean;
+        date?: boolean;
+        views?: boolean;
+        likes?: boolean;
+        comments?: boolean;
+        tiktokLogo?: boolean;
+      };
+      aspectRatio?: "9:16" | "1:1";
+      captionMaxLength?: number;
+      clickAction?: "tiktok" | "none";
+    };
+    style?: {
+      colorScheme?: "light" | "dark";
+      bgColor?: string;
+      textColor?: string;
+      accentColor?: string;
+      borderColor?: string;
+      customCss?: string;
+    };
+    settings?: { showBranding?: boolean };
+  }
+
   interface Feed {
-    type: "instagram" | "google_reviews" | "linkedin";
-    config: (InstagramConfig & { google?: GoogleConfig; linkedin?: LinkedinConfig }) | null;
-    items: Post[] | Review[] | LinkedinPostItem[];
-    meta: { account?: Account | null; place?: Place | null; company?: LinkedinCompanyMeta | null };
+    type: "instagram" | "google_reviews" | "linkedin" | "tiktok";
+    config: (InstagramConfig & { google?: GoogleConfig; linkedin?: LinkedinConfig; tiktok?: TiktokConfig }) | null;
+    items: Post[] | Review[] | LinkedinPostItem[] | TiktokPostItem[];
+    meta: { account?: Account | null; place?: Place | null; company?: LinkedinCompanyMeta | null; tiktok?: TiktokAccountMeta | null };
     total: number;
     hasMore?: boolean;
   }
@@ -274,7 +343,15 @@
     if (!url) return "";
     try {
       const host = new URL(url, API_BASE || location.href).hostname;
-      if (/(^|\.)cdninstagram\.com$/i.test(host) || /(^|\.)fbcdn\.net$/i.test(host)) {
+      if (
+        /(^|\.)cdninstagram\.com$/i.test(host) ||
+        /(^|\.)fbcdn\.net$/i.test(host) ||
+        /(^|\.)tiktokcdn(-us)?\.com$/i.test(host) ||
+        /(^|\.)tiktokcdn-eu\.com$/i.test(host) ||
+        /(^|\.)muscdn\.com$/i.test(host) ||
+        /(^|\.)ibytedtos\.com$/i.test(host) ||
+        /(^|\.)bytecdn\.[a-z.]+$/i.test(host)
+      ) {
         return `${API_BASE}/api/image?u=${encodeURIComponent(url)}`;
       }
     } catch {
@@ -1505,6 +1582,283 @@
     }
   }
 
+  // --------------------------------------------------- tiktok rendering -----
+  function tiktokLogo(size: number): HTMLElement {
+    const span = el("span", { display: "inline-flex", flex: "0 0 auto", lineHeight: "0" });
+    span.innerHTML =
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">` +
+      `<path fill="#25F4EE" d="M16.5 2h-3v13.8a2.6 2.6 0 1 1-2.6-2.6c.24 0 .47.03.7.1V9.9a5.9 5.9 0 1 0 5.9 5.9V8.7a6.7 6.7 0 0 0 3.5 1V6.6a3.6 3.6 0 0 1-2.8-1.5A3.6 3.6 0 0 1 16.5 2z" transform="translate(-1 0)"/>` +
+      `<path fill="#FE2C55" d="M17.5 2h-3v13.8a2.6 2.6 0 1 1-2.6-2.6c.24 0 .47.03.7.1V9.9a5.9 5.9 0 1 0 5.9 5.9V8.7a6.7 6.7 0 0 0 3.5 1V6.6a3.6 3.6 0 0 1-2.8-1.5A3.6 3.6 0 0 1 17.5 2z" transform="translate(1 1)"/>` +
+      `<path fill="currentColor" d="M17 2h-3v13.8a2.6 2.6 0 1 1-2.6-2.6c.24 0 .47.03.7.1V9.9a5.9 5.9 0 1 0 5.9 5.9V8.7a6.7 6.7 0 0 0 3.5 1V6.6a3.6 3.6 0 0 1-2.8-1.5A3.6 3.6 0 0 1 17 2z"/>` +
+      `</svg>`;
+    return span;
+  }
+
+  function tiktokPlayIcon(size: number): HTMLElement {
+    const span = el("span", { display: "inline-flex", lineHeight: "0" });
+    span.innerHTML =
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="#fff" aria-hidden="true">` +
+      `<path d="M8 5v14l11-7z"/></svg>`;
+    return span;
+  }
+
+  function compact(n: number): string {
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}M`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(n % 1_000 === 0 ? 0 : 1)}K`;
+    return String(n);
+  }
+
+  function tiktokPostCard(p: TiktokPostItem, tcfg: TiktokConfig, account: TiktokAccountMeta | null): HTMLElement {
+    const style = tcfg.style ?? {};
+    const post = tcfg.post ?? {};
+    const elements = post.elements ?? {};
+    const dark = style.colorScheme === "dark";
+    const bg = style.bgColor ?? (dark ? "#1f1f1f" : "#ffffff");
+    const fg = style.textColor ?? (dark ? "#f1f1f1" : "#161823");
+    const accent = style.accentColor ?? "#fe2c55";
+    const borderColor = style.borderColor ?? (dark ? "rgba(255,255,255,0.12)" : "#e0e0e0");
+    const muted = dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)";
+
+    const clickable = post.clickAction !== "none" && !!p.postUrl;
+    const wrap = el("div", {
+      background: bg, color: fg, border: `1px solid ${borderColor}`,
+      borderRadius: "12px", overflow: "hidden", boxSizing: "border-box",
+      display: "flex", flexDirection: "column",
+      cursor: clickable ? "pointer" : "default",
+    });
+    if (clickable) {
+      wrap.addEventListener("click", (e) => {
+        if ((e.target as HTMLElement).closest("a,button")) return;
+        window.open(p.postUrl!, "_blank", "noopener");
+      });
+    }
+
+    if (elements.cover !== false) {
+      const ratio = post.aspectRatio === "1:1" ? "1 / 1" : "9 / 16";
+      const thumb = el("div", {
+        position: "relative", width: "100%", aspectRatio: ratio,
+        background: dark ? "#000" : "#f0f0f0", overflow: "hidden",
+      });
+      if (p.coverUrl) {
+        const img = el("img", { width: "100%", height: "100%", objectFit: "cover", display: "block" });
+        img.src = proxyMedia(p.coverUrl);
+        img.referrerPolicy = "no-referrer";
+        img.loading = "lazy";
+        img.onerror = () => { img.style.display = "none"; };
+        thumb.appendChild(img);
+      }
+      // Play affordance — thumbnails link out to TikTok (no inline player).
+      const play = el("div", {
+        position: "absolute", inset: "0", display: "flex", alignItems: "center", justifyContent: "center",
+        background: "rgba(0,0,0,0.12)", transition: "background 0.2s",
+      });
+      const disc = el("div", {
+        width: "44px", height: "44px", borderRadius: "50%", background: "rgba(0,0,0,0.55)",
+        display: "flex", alignItems: "center", justifyContent: "center", paddingLeft: "3px",
+      });
+      disc.appendChild(tiktokPlayIcon(22));
+      play.appendChild(disc);
+      thumb.appendChild(play);
+      wrap.addEventListener("mouseenter", () => (play.style.background = "rgba(0,0,0,0.28)"));
+      wrap.addEventListener("mouseleave", () => (play.style.background = "rgba(0,0,0,0.12)"));
+
+      if (elements.views !== false && p.viewCount != null) {
+        const views = el("div", {
+          position: "absolute", left: "8px", bottom: "8px", display: "flex", alignItems: "center", gap: "4px",
+          color: "#fff", fontSize: "12px", fontWeight: "600", textShadow: "0 1px 2px rgba(0,0,0,0.6)",
+        });
+        views.appendChild(tiktokPlayIcon(12));
+        views.appendChild(el("span", {}, compact(p.viewCount)));
+        thumb.appendChild(views);
+      }
+      if (elements.tiktokLogo !== false) {
+        const logo = el("div", { position: "absolute", right: "8px", top: "8px", color: "#fff" });
+        logo.appendChild(tiktokLogo(20));
+        thumb.appendChild(logo);
+      }
+      wrap.appendChild(thumb);
+    }
+
+    const body = el("div", { padding: "12px", display: "flex", flexDirection: "column", gap: "8px" });
+
+    const authorName = p.authorName ?? account?.displayName ?? account?.handle ?? "";
+    const handle = p.authorHandle ?? account?.handle ?? null;
+    if (elements.author !== false && (authorName || handle)) {
+      const top = el("div", { display: "flex", alignItems: "center", gap: "8px", minWidth: "0" });
+      const avatarUrl = p.authorAvatarUrl ?? account?.avatarUrl ?? null;
+      if (avatarUrl) {
+        const img = el("img", { width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover", flex: "0 0 auto" });
+        img.src = proxyMedia(avatarUrl);
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => { img.replaceWith(avatarInitial(authorName || handle || "?", 32, accent)); };
+        top.appendChild(img);
+      } else {
+        top.appendChild(avatarInitial(authorName || handle || "?", 32, accent));
+      }
+      const nameWrap = el("div", { display: "flex", flexDirection: "column", minWidth: "0", flex: "1" });
+      if (authorName) nameWrap.appendChild(el("span", { fontSize: "13px", fontWeight: "600", lineHeight: "1.2", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, authorName));
+      if (handle) nameWrap.appendChild(el("span", { fontSize: "12px", color: muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, `@${handle}`));
+      top.appendChild(nameWrap);
+      body.appendChild(top);
+    }
+
+    if (elements.caption !== false && p.caption) {
+      const maxLen = post.captionMaxLength ?? 120;
+      const cap = p.caption.length > maxLen ? p.caption.slice(0, maxLen).trimEnd() + "…" : p.caption;
+      body.appendChild(el("p", { margin: "0", fontSize: "13px", lineHeight: "1.5", color: fg, whiteSpace: "pre-wrap" }, cap));
+    }
+
+    const stats = el("div", { display: "flex", gap: "14px", alignItems: "center", fontSize: "12px", color: muted, flexWrap: "wrap" });
+    if (elements.likes !== false && p.likeCount != null) stats.appendChild(el("span", {}, `♥ ${compact(p.likeCount)}`));
+    if (elements.comments !== false && p.commentCount != null) stats.appendChild(el("span", {}, `💬 ${compact(p.commentCount)}`));
+    if (elements.date !== false && p.publishedAt) stats.appendChild(el("span", {}, formatDate(p.publishedAt)));
+    if (stats.childElementCount > 0) body.appendChild(stats);
+
+    if (body.childElementCount > 0) wrap.appendChild(body);
+    return wrap;
+  }
+
+  function tiktokHeader(account: TiktokAccountMeta, tcfg: TiktokConfig): HTMLElement {
+    const header = tcfg.header ?? {};
+    const style = tcfg.style ?? {};
+    const dark = style.colorScheme === "dark";
+    const fg = style.textColor ?? (dark ? "#f1f1f1" : "#161823");
+    const accent = style.accentColor ?? "#fe2c55";
+    const muted = dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)";
+    const name = account.displayName ?? (account.handle ? `@${account.handle}` : "TikTok");
+
+    const bar = el("div", {
+      display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap",
+      marginBottom: "16px", color: fg,
+    });
+
+    if (header.showAvatar !== false) {
+      if (account.avatarUrl) {
+        const img = el("img", { width: "44px", height: "44px", borderRadius: "50%", objectFit: "cover", flex: "0 0 auto" });
+        img.src = proxyMedia(account.avatarUrl);
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => { img.replaceWith(avatarInitial(name, 44, accent)); };
+        bar.appendChild(img);
+      } else {
+        bar.appendChild(avatarInitial(name, 44, accent));
+      }
+    }
+
+    const left = el("div", { display: "flex", flexDirection: "column", gap: "2px", minWidth: "0", flex: "1" });
+    if (header.showName !== false) {
+      left.appendChild(el("span", { fontSize: "15px", fontWeight: "700", lineHeight: "1.2", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, header.title || name));
+    }
+    const sub = el("div", { display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: muted });
+    if (header.showHandle !== false && account.handle) {
+      sub.appendChild(el("span", { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, `@${account.handle}`));
+    }
+    if (header.showFollowers !== false && account.followerCount != null) {
+      sub.appendChild(el("span", { flex: "0 0 auto" }, `${compact(account.followerCount)} followers`));
+    }
+    if (sub.childElementCount > 0) left.appendChild(sub);
+    bar.appendChild(left);
+
+    if (header.showFollowButton !== false) {
+      const link = account.profileUrl || (account.handle ? `https://www.tiktok.com/@${account.handle}` : null);
+      if (link) {
+        const a = el("a", {
+          display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 18px",
+          background: accent, color: "#fff", borderRadius: "8px", fontSize: "13px",
+          fontWeight: "600", textDecoration: "none", marginLeft: "auto", flex: "0 0 auto",
+        }, "Follow");
+        a.href = link;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        bar.appendChild(a);
+      }
+    }
+
+    return bar;
+  }
+
+  function renderTiktok(el2: HTMLElement, feed: Feed) {
+    const tcfg: TiktokConfig = feed.config?.tiktok ?? {};
+    const account = feed.meta.tiktok ?? null;
+    const layout = tcfg.layout ?? {};
+    const style = tcfg.style ?? {};
+    const dark = style.colorScheme === "dark";
+
+    if (tcfg.header?.show !== false && account) {
+      el2.appendChild(tiktokHeader(account, tcfg));
+    }
+
+    let posts = (feed.items as TiktokPostItem[]).slice();
+    const max = layout.maxPosts ?? 9;
+    if (max > 0) posts = posts.slice(0, max);
+
+    if (posts.length === 0) {
+      el2.appendChild(el("div", { textAlign: "center", padding: "40px", color: dark ? "rgba(255,255,255,0.5)" : "#999", fontSize: "14px" }, "No TikTok posts to display yet."));
+    } else {
+      const gap = layout.gap ?? "12px";
+      const type = layout.type ?? "grid";
+
+      if (type === "carousel") {
+        const track = el("div", {
+          display: "flex", gap, overflowX: "auto", scrollSnapType: "x mandatory",
+          paddingBottom: "8px", scrollBehavior: "smooth",
+        });
+        for (const p of posts) {
+          const card = tiktokPostCard(p, tcfg, account);
+          card.style.cssText += css({ flex: "0 0 240px", maxWidth: "240px", scrollSnapAlign: "start" });
+          track.appendChild(card);
+        }
+        el2.appendChild(track);
+        if (layout.sliderSettings?.arrows !== false && posts.length > 1) {
+          const nav = el("div", { display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "10px" });
+          const accent = style.accentColor ?? "#fe2c55";
+          const mk = (label: string, dir: number) => {
+            const b = el("button", {
+              width: "34px", height: "34px", borderRadius: "50%", border: `1px solid ${accent}`,
+              background: "transparent", color: accent, cursor: "pointer", fontSize: "16px", lineHeight: "1",
+            }, label);
+            b.addEventListener("click", () => track.scrollBy({ left: dir * 260, behavior: "smooth" }));
+            return b;
+          };
+          nav.appendChild(mk("‹", -1));
+          nav.appendChild(mk("›", 1));
+          el2.appendChild(nav);
+        }
+      } else if (type === "list") {
+        const list = el("div", { display: "flex", flexDirection: "column", gap, width: layout.width ?? "100%" });
+        for (const p of posts) list.appendChild(tiktokPostCard(p, tcfg, account));
+        el2.appendChild(list);
+      } else if (type === "masonry") {
+        const cols = Math.max(1, layout.columns ?? 3);
+        const masonry = el("div", { columnCount: String(cols), columnGap: gap, width: layout.width ?? "100%" });
+        for (const p of posts) {
+          const card = tiktokPostCard(p, tcfg, account);
+          card.style.cssText += css({ breakInside: "avoid", marginBottom: gap, width: "100%" });
+          masonry.appendChild(card);
+        }
+        el2.appendChild(masonry);
+      } else {
+        const cols = Math.max(1, layout.columns ?? 3);
+        const grid = el("div", {
+          display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+          gap, width: layout.width ?? "100%",
+        });
+        for (const p of posts) grid.appendChild(tiktokPostCard(p, tcfg, account));
+        el2.appendChild(grid);
+      }
+    }
+
+    if (tcfg.settings?.showBranding !== false) {
+      const brandMuted = dark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)";
+      el2.appendChild(el("div", { textAlign: "center", fontSize: "11px", color: brandMuted, marginTop: "12px" }, "Powered by widgetthingy"));
+    }
+
+    if (style.customCss) {
+      const s = document.createElement("style");
+      s.textContent = style.customCss;
+      document.head.appendChild(s);
+    }
+  }
+
   // ------------------------------------------------------------- bootstrap --
   async function renderWidget(container: HTMLElement, widgetId: string) {
     container.innerHTML = "";
@@ -1520,6 +1874,8 @@
         renderGoogleReviews(container, feed);
       } else if (feed.type === "linkedin") {
         renderLinkedin(container, feed);
+      } else if (feed.type === "tiktok") {
+        renderTiktok(container, feed);
       } else {
         // Isolate the Instagram widget in Shadow DOM: its inline styles and any
         // custom CSS stay inside the shadow tree, so the widget can't conflict

@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { buildPostsPayload, parseLimit, parseOffset } from "./posts";
 import { buildReviewsPayload } from "./google";
 import { buildLinkedinPayload } from "./linkedin";
+import { buildTiktokPayload } from "./tiktok";
 import { defaultConfigForType } from "./widgets";
 
 const router = Router();
@@ -45,6 +46,17 @@ router.get("/widgets/:id/feed", async (req, res) => {
       config,
       items: payload.posts,
       meta: { company: payload.company },
+      total: payload.total,
+    });
+  }
+
+  if (widget.type === "tiktok") {
+    const payload = await buildTiktokPayload(widget.id);
+    return res.json({
+      type: widget.type,
+      config,
+      items: payload.posts,
+      meta: { tiktok: payload.account },
       total: payload.total,
     });
   }

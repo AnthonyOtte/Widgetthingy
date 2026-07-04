@@ -6,7 +6,10 @@ import { widgetsTable } from "./widgets";
 export const sourcesTable = pgTable("sources", {
   id: text("id").primaryKey(),
   widgetId: text("widget_id").notNull().references(() => widgetsTable.id, { onDelete: "cascade" }),
-  type: text("type", { enum: ["account", "hashtag"] }).notNull(),
+  // "account"/"hashtag" are used by Instagram; "profile"/"hashtag"/"video" are
+  // used by TikTok. A widget is a single type, so the enum is shared but the
+  // set of values a given widget uses never mixes across widget types.
+  type: text("type", { enum: ["account", "hashtag", "profile", "video"] }).notNull(),
   value: text("value").notNull(),
   position: integer("position").notNull().default(0),
 });

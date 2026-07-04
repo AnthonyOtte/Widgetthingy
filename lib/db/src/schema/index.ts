@@ -8,3 +8,5 @@ export * from "./google_reviews";
 export * from "./linkedin_company";
 export * from "./linkedin_posts";
 export * from "./instagram_scrape_state";
+export * from "./tiktok_posts";
+export * from "./tiktok_account";

@@ -22,7 +22,7 @@ export const HealthCheckResponse = zod.object({
 export const ListWidgetsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional(),
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin', 'tiktok']).optional(),
   "createdAt": zod.string(),
   "accountConnected": zod.boolean().optional(),
   "accountUsername": zod.string().nullish(),
@@ -34,7 +34,12 @@ export const ListWidgetsResponseItem = zod.object({
   "linkedinConnected": zod.boolean().optional(),
   "linkedinName": zod.string().nullish(),
   "linkedinFollowerCount": zod.number().nullish(),
-  "linkedinLogoUrl": zod.string().nullish()
+  "linkedinLogoUrl": zod.string().nullish(),
+  "tiktokConnected": zod.boolean().optional(),
+  "tiktokUsername": zod.string().nullish(),
+  "tiktokName": zod.string().nullish(),
+  "tiktokFollowerCount": zod.number().nullish(),
+  "tiktokAvatarUrl": zod.string().nullish()
 })
 export const ListWidgetsResponse = zod.array(ListWidgetsResponseItem)
 
@@ -44,7 +49,7 @@ export const ListWidgetsResponse = zod.array(ListWidgetsResponseItem)
  */
 export const CreateWidgetBody = zod.object({
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional()
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin', 'tiktok']).optional()
 })
 
 
@@ -58,7 +63,7 @@ export const GetWidgetParams = zod.object({
 export const GetWidgetResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional(),
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin', 'tiktok']).optional(),
   "createdAt": zod.string(),
   "accountConnected": zod.boolean().optional(),
   "accountUsername": zod.string().nullish(),
@@ -70,7 +75,12 @@ export const GetWidgetResponse = zod.object({
   "linkedinConnected": zod.boolean().optional(),
   "linkedinName": zod.string().nullish(),
   "linkedinFollowerCount": zod.number().nullish(),
-  "linkedinLogoUrl": zod.string().nullish()
+  "linkedinLogoUrl": zod.string().nullish(),
+  "tiktokConnected": zod.boolean().optional(),
+  "tiktokUsername": zod.string().nullish(),
+  "tiktokName": zod.string().nullish(),
+  "tiktokFollowerCount": zod.number().nullish(),
+  "tiktokAvatarUrl": zod.string().nullish()
 })
 
 
@@ -83,13 +93,13 @@ export const UpdateWidgetParams = zod.object({
 
 export const UpdateWidgetBody = zod.object({
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional()
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin', 'tiktok']).optional()
 })
 
 export const UpdateWidgetResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "type": zod.enum(['instagram', 'google_reviews', 'linkedin']).optional(),
+  "type": zod.enum(['instagram', 'google_reviews', 'linkedin', 'tiktok']).optional(),
   "createdAt": zod.string(),
   "accountConnected": zod.boolean().optional(),
   "accountUsername": zod.string().nullish(),
@@ -101,7 +111,12 @@ export const UpdateWidgetResponse = zod.object({
   "linkedinConnected": zod.boolean().optional(),
   "linkedinName": zod.string().nullish(),
   "linkedinFollowerCount": zod.number().nullish(),
-  "linkedinLogoUrl": zod.string().nullish()
+  "linkedinLogoUrl": zod.string().nullish(),
+  "tiktokConnected": zod.boolean().optional(),
+  "tiktokUsername": zod.string().nullish(),
+  "tiktokName": zod.string().nullish(),
+  "tiktokFollowerCount": zod.number().nullish(),
+  "tiktokAvatarUrl": zod.string().nullish()
 })
 
 
@@ -303,6 +318,56 @@ export const GetWidgetConfigResponse = zod.object({
 }).optional(),
   "textMaxLength": zod.number().optional(),
   "clickAction": zod.enum(['linkedin', 'none']).optional()
+}).optional(),
+  "style": zod.object({
+  "colorScheme": zod.enum(['light', 'dark']).optional(),
+  "bgColor": zod.string().optional(),
+  "textColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "borderColor": zod.string().optional(),
+  "customCss": zod.string().optional()
+}).optional(),
+  "settings": zod.object({
+  "showBranding": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "tiktok": zod.object({
+  "layout": zod.object({
+  "type": zod.enum(['grid', 'list', 'carousel', 'masonry']).optional(),
+  "columns": zod.number().optional(),
+  "gap": zod.string().optional(),
+  "width": zod.string().optional(),
+  "maxPosts": zod.number().optional(),
+  "sliderSettings": zod.object({
+  "autoplay": zod.boolean().optional(),
+  "autoplayInterval": zod.number().optional(),
+  "loop": zod.boolean().optional(),
+  "arrows": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showAvatar": zod.boolean().optional(),
+  "showName": zod.boolean().optional(),
+  "showHandle": zod.boolean().optional(),
+  "showFollowers": zod.boolean().optional(),
+  "showFollowButton": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
+  "post": zod.object({
+  "elements": zod.object({
+  "cover": zod.boolean().optional(),
+  "caption": zod.boolean().optional(),
+  "author": zod.boolean().optional(),
+  "date": zod.boolean().optional(),
+  "views": zod.boolean().optional(),
+  "likes": zod.boolean().optional(),
+  "comments": zod.boolean().optional(),
+  "tiktokLogo": zod.boolean().optional()
+}).optional(),
+  "aspectRatio": zod.enum(['9:16', '1:1']).optional(),
+  "captionMaxLength": zod.number().optional(),
+  "clickAction": zod.enum(['tiktok', 'none']).optional()
 }).optional(),
   "style": zod.object({
   "colorScheme": zod.enum(['light', 'dark']).optional(),
@@ -521,6 +586,56 @@ export const UpdateWidgetConfigBody = zod.object({
   "settings": zod.object({
   "showBranding": zod.boolean().optional()
 }).optional()
+}).optional(),
+  "tiktok": zod.object({
+  "layout": zod.object({
+  "type": zod.enum(['grid', 'list', 'carousel', 'masonry']).optional(),
+  "columns": zod.number().optional(),
+  "gap": zod.string().optional(),
+  "width": zod.string().optional(),
+  "maxPosts": zod.number().optional(),
+  "sliderSettings": zod.object({
+  "autoplay": zod.boolean().optional(),
+  "autoplayInterval": zod.number().optional(),
+  "loop": zod.boolean().optional(),
+  "arrows": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showAvatar": zod.boolean().optional(),
+  "showName": zod.boolean().optional(),
+  "showHandle": zod.boolean().optional(),
+  "showFollowers": zod.boolean().optional(),
+  "showFollowButton": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
+  "post": zod.object({
+  "elements": zod.object({
+  "cover": zod.boolean().optional(),
+  "caption": zod.boolean().optional(),
+  "author": zod.boolean().optional(),
+  "date": zod.boolean().optional(),
+  "views": zod.boolean().optional(),
+  "likes": zod.boolean().optional(),
+  "comments": zod.boolean().optional(),
+  "tiktokLogo": zod.boolean().optional()
+}).optional(),
+  "aspectRatio": zod.enum(['9:16', '1:1']).optional(),
+  "captionMaxLength": zod.number().optional(),
+  "clickAction": zod.enum(['tiktok', 'none']).optional()
+}).optional(),
+  "style": zod.object({
+  "colorScheme": zod.enum(['light', 'dark']).optional(),
+  "bgColor": zod.string().optional(),
+  "textColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "borderColor": zod.string().optional(),
+  "customCss": zod.string().optional()
+}).optional(),
+  "settings": zod.object({
+  "showBranding": zod.boolean().optional()
+}).optional()
 }).optional()
 })
 
@@ -707,6 +822,56 @@ export const UpdateWidgetConfigResponse = zod.object({
 }).optional(),
   "textMaxLength": zod.number().optional(),
   "clickAction": zod.enum(['linkedin', 'none']).optional()
+}).optional(),
+  "style": zod.object({
+  "colorScheme": zod.enum(['light', 'dark']).optional(),
+  "bgColor": zod.string().optional(),
+  "textColor": zod.string().optional(),
+  "accentColor": zod.string().optional(),
+  "borderColor": zod.string().optional(),
+  "customCss": zod.string().optional()
+}).optional(),
+  "settings": zod.object({
+  "showBranding": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "tiktok": zod.object({
+  "layout": zod.object({
+  "type": zod.enum(['grid', 'list', 'carousel', 'masonry']).optional(),
+  "columns": zod.number().optional(),
+  "gap": zod.string().optional(),
+  "width": zod.string().optional(),
+  "maxPosts": zod.number().optional(),
+  "sliderSettings": zod.object({
+  "autoplay": zod.boolean().optional(),
+  "autoplayInterval": zod.number().optional(),
+  "loop": zod.boolean().optional(),
+  "arrows": zod.boolean().optional()
+}).optional()
+}).optional(),
+  "header": zod.object({
+  "show": zod.boolean().optional(),
+  "showAvatar": zod.boolean().optional(),
+  "showName": zod.boolean().optional(),
+  "showHandle": zod.boolean().optional(),
+  "showFollowers": zod.boolean().optional(),
+  "showFollowButton": zod.boolean().optional(),
+  "title": zod.string().optional()
+}).optional(),
+  "post": zod.object({
+  "elements": zod.object({
+  "cover": zod.boolean().optional(),
+  "caption": zod.boolean().optional(),
+  "author": zod.boolean().optional(),
+  "date": zod.boolean().optional(),
+  "views": zod.boolean().optional(),
+  "likes": zod.boolean().optional(),
+  "comments": zod.boolean().optional(),
+  "tiktokLogo": zod.boolean().optional()
+}).optional(),
+  "aspectRatio": zod.enum(['9:16', '1:1']).optional(),
+  "captionMaxLength": zod.number().optional(),
+  "clickAction": zod.enum(['tiktok', 'none']).optional()
 }).optional(),
   "style": zod.object({
   "colorScheme": zod.enum(['light', 'dark']).optional(),
@@ -1004,6 +1169,99 @@ export const FetchWidgetLinkedinPostsResponse = zod.object({
   "logoUrl": zod.string().nullish(),
   "followerCount": zod.number().nullish(),
   "profileLink": zod.string().nullish()
+}),zod.null()]).optional()
+})
+
+
+/**
+ * @summary List TikTok sources for a widget
+ */
+export const ListTiktokSourcesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListTiktokSourcesResponseItem = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['profile', 'hashtag', 'video']),
+  "value": zod.string(),
+  "position": zod.number().optional()
+})
+export const ListTiktokSourcesResponse = zod.array(ListTiktokSourcesResponseItem)
+
+
+/**
+ * @summary Add a TikTok profile, hashtag, or video source
+ */
+export const AddTiktokSourceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AddTiktokSourceBody = zod.object({
+  "type": zod.enum(['profile', 'hashtag', 'video']),
+  "value": zod.string()
+})
+
+
+/**
+ * @summary Reorder a widget's TikTok sources
+ */
+export const ReorderTiktokSourcesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ReorderTiktokSourcesBody = zod.object({
+  "sourceIds": zod.array(zod.string())
+})
+
+export const ReorderTiktokSourcesResponseItem = zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['profile', 'hashtag', 'video']),
+  "value": zod.string(),
+  "position": zod.number().optional()
+})
+export const ReorderTiktokSourcesResponse = zod.array(ReorderTiktokSourcesResponseItem)
+
+
+/**
+ * @summary Delete a TikTok source
+ */
+export const DeleteTiktokSourceParams = zod.object({
+  "id": zod.coerce.string(),
+  "sourceId": zod.coerce.string()
+})
+
+
+/**
+ * @summary Get cached TikTok posts for a widget
+ */
+export const FetchWidgetTiktokPostsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const FetchWidgetTiktokPostsResponse = zod.object({
+  "posts": zod.array(zod.object({
+  "id": zod.string(),
+  "caption": zod.string().nullish(),
+  "postUrl": zod.string().nullish(),
+  "coverUrl": zod.string().nullish(),
+  "videoUrl": zod.string().nullish(),
+  "authorName": zod.string().nullish(),
+  "authorHandle": zod.string().nullish(),
+  "authorAvatarUrl": zod.string().nullish(),
+  "likeCount": zod.number().nullish(),
+  "commentCount": zod.number().nullish(),
+  "viewCount": zod.number().nullish(),
+  "shareCount": zod.number().nullish(),
+  "publishedAt": zod.string().nullish()
+})),
+  "total": zod.number(),
+  "account": zod.union([zod.object({
+  "handle": zod.string().nullish(),
+  "displayName": zod.string().nullish(),
+  "avatarUrl": zod.string().nullish(),
+  "profileUrl": zod.string().nullish(),
+  "followerCount": zod.number().nullish(),
+  "videoCount": zod.number().nullish()
 }),zod.null()]).optional()
 })
 

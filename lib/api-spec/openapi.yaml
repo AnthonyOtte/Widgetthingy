@@ -467,6 +467,116 @@ paths:
               schema:
                 $ref: "#/components/schemas/LinkedinResponse"
 
+  /widgets/{id}/tiktok-sources:
+    get:
+      operationId: listTiktokSources
+      tags: [tiktok]
+      summary: List TikTok sources for a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sources
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TiktokSource"
+    post:
+      operationId: addTiktokSource
+      tags: [tiktok]
+      summary: Add a TikTok profile, hashtag, or video source
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TiktokSourceInput"
+      responses:
+        "201":
+          description: Created source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TiktokSource"
+
+  /widgets/{id}/tiktok-sources/reorder:
+    put:
+      operationId: reorderTiktokSources
+      tags: [tiktok]
+      summary: Reorder a widget's TikTok sources
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TiktokSourceOrderInput"
+      responses:
+        "200":
+          description: Reordered sources
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TiktokSource"
+
+  /widgets/{id}/tiktok-sources/{sourceId}:
+    delete:
+      operationId: deleteTiktokSource
+      tags: [tiktok]
+      summary: Delete a TikTok source
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: sourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /widgets/{id}/tiktok-posts:
+    get:
+      operationId: fetchWidgetTiktokPosts
+      tags: [tiktok]
+      summary: Get cached TikTok posts for a widget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Posts and account summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TiktokResponse"
+
   /auth/instagram/{widgetId}:
     get:
       operationId: startInstagramAuth
@@ -573,7 +683,7 @@ components:
           type: string
         type:
           type: string
-          enum: [instagram, google_reviews, linkedin]
+          enum: [instagram, google_reviews, linkedin, tiktok]
         createdAt:
           type: string
         accountConnected:
@@ -598,6 +708,16 @@ components:
           type: ["integer", "null"]
         linkedinLogoUrl:
           type: ["string", "null"]
+        tiktokConnected:
+          type: boolean
+        tiktokUsername:
+          type: ["string", "null"]
+        tiktokName:
+          type: ["string", "null"]
+        tiktokFollowerCount:
+          type: ["integer", "null"]
+        tiktokAvatarUrl:
+          type: ["string", "null"]
 
     WidgetInput:
       type: object
@@ -607,7 +727,7 @@ components:
           type: string
         type:
           type: string
-          enum: [instagram, google_reviews, linkedin]
+          enum: [instagram, google_reviews, linkedin, tiktok]
 
     WidgetConfig:
       type: object
@@ -637,6 +757,8 @@ components:
           $ref: "#/components/schemas/GoogleWidgetConfig"
         linkedin:
           $ref: "#/components/schemas/LinkedinWidgetConfig"
+        tiktok:
+          $ref: "#/components/schemas/TiktokWidgetConfig"
 
     Source:
       type: object
@@ -1158,6 +1280,173 @@ components:
             clickAction:
               type: string
               enum: [linkedin, none]
+        style:
+          type: object
+          properties:
+            colorScheme:
+              type: string
+              enum: [light, dark]
+            bgColor: { type: string }
+            textColor: { type: string }
+            accentColor: { type: string }
+            borderColor: { type: string }
+            customCss: { type: string }
+        settings:
+          type: object
+          properties:
+            showBranding: { type: boolean }
+
+    TiktokSource:
+      type: object
+      required: [id, type, value]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [profile, hashtag, video]
+        value:
+          type: string
+        position:
+          type: integer
+
+    TiktokSourceInput:
+      type: object
+      required: [type, value]
+      properties:
+        type:
+          type: string
+          enum: [profile, hashtag, video]
+        value:
+          type: string
+
+    TiktokSourceOrderInput:
+      type: object
+      required: [sourceIds]
+      properties:
+        sourceIds:
+          type: array
+          items:
+            type: string
+
+    TiktokAccount:
+      type: object
+      properties:
+        handle:
+          type: ["string", "null"]
+        displayName:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        profileUrl:
+          type: ["string", "null"]
+        followerCount:
+          type: ["integer", "null"]
+        videoCount:
+          type: ["integer", "null"]
+
+    TiktokPost:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        caption:
+          type: ["string", "null"]
+        postUrl:
+          type: ["string", "null"]
+        coverUrl:
+          type: ["string", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        authorName:
+          type: ["string", "null"]
+        authorHandle:
+          type: ["string", "null"]
+        authorAvatarUrl:
+          type: ["string", "null"]
+        likeCount:
+          type: ["integer", "null"]
+        commentCount:
+          type: ["integer", "null"]
+        viewCount:
+          type: ["integer", "null"]
+        shareCount:
+          type: ["integer", "null"]
+        publishedAt:
+          type: ["string", "null"]
+
+    TiktokResponse:
+      type: object
+      required: [posts, total]
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TiktokPost"
+        total:
+          type: integer
+        account:
+          anyOf:
+            - $ref: "#/components/schemas/TiktokAccount"
+            - type: "null"
+
+    TiktokWidgetConfig:
+      type: object
+      properties:
+        layout:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [grid, list, carousel, masonry]
+            columns:
+              type: integer
+            gap:
+              type: string
+            width:
+              type: string
+            maxPosts:
+              type: integer
+            sliderSettings:
+              type: object
+              properties:
+                autoplay: { type: boolean }
+                autoplayInterval: { type: integer }
+                loop: { type: boolean }
+                arrows: { type: boolean }
+        header:
+          type: object
+          properties:
+            show: { type: boolean }
+            showAvatar: { type: boolean }
+            showName: { type: boolean }
+            showHandle: { type: boolean }
+            showFollowers: { type: boolean }
+            showFollowButton: { type: boolean }
+            title: { type: string }
+        post:
+          type: object
+          properties:
+            elements:
+              type: object
+              properties:
+                cover: { type: boolean }
+                caption: { type: boolean }
+                author: { type: boolean }
+                date: { type: boolean }
+                views: { type: boolean }
+                likes: { type: boolean }
+                comments: { type: boolean }
+                tiktokLogo: { type: boolean }
+            aspectRatio:
+              type: string
+              enum: ["9:16", "1:1"]
+            captionMaxLength:
+              type: integer
+            clickAction:
+              type: string
+              enum: [tiktok, none]
         style:
           type: object
           properties:

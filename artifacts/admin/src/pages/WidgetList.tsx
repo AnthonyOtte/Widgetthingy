@@ -1,6 +1,6 @@
 import { useListWidgets, useCreateWidget, useDeleteWidget, useLogout, getGetAuthSessionQueryKey } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
-import { Plus, Settings2, Trash2, Code2, Instagram, Star, MapPin, LayoutGrid, LogOut, Linkedin, Users, Check } from "lucide-react";
+import { Plus, Settings2, Trash2, Code2, Instagram, Star, MapPin, LayoutGrid, LogOut, Linkedin, Users, Check, Music2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,12 +13,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getListWidgetsQueryKey } from "@workspace/api-client-react";
 import { buildEmbedCode } from "@/lib/embed";
 
-type WidgetKind = "instagram" | "google_reviews" | "linkedin";
+type WidgetKind = "instagram" | "google_reviews" | "linkedin" | "tiktok";
 
 const TYPE_META: Record<WidgetKind, { label: string; icon: typeof Instagram; placeholder: string }> = {
   instagram: { label: "Instagram", icon: Instagram, placeholder: "e.g., Homepage Footer Feed" },
   google_reviews: { label: "Google Reviews", icon: Star, placeholder: "e.g., Homepage Testimonials" },
   linkedin: { label: "LinkedIn", icon: Linkedin, placeholder: "e.g., Company Updates Feed" },
+  tiktok: { label: "TikTok", icon: Music2, placeholder: "e.g., Latest TikToks" },
 };
 
 export function WidgetList() {
@@ -200,7 +201,13 @@ export function WidgetList() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {widgets?.map((widget) => {
               const kind: WidgetKind =
-                widget.type === "google_reviews" ? "google_reviews" : widget.type === "linkedin" ? "linkedin" : "instagram";
+                widget.type === "google_reviews"
+                  ? "google_reviews"
+                  : widget.type === "linkedin"
+                  ? "linkedin"
+                  : widget.type === "tiktok"
+                  ? "tiktok"
+                  : "instagram";
               const meta = TYPE_META[kind];
               const TypeIcon = meta.icon;
               return (
@@ -291,6 +298,42 @@ export function WidgetList() {
                             <div className="flex flex-col">
                               <span className="text-sm font-medium text-muted-foreground">No profile connected</span>
                               <span className="text-xs text-muted-foreground">Add a LinkedIn URL to start</span>
+                            </div>
+                          </>
+                        )
+                      ) : kind === "tiktok" ? (
+                        widget.tiktokConnected ? (
+                          <>
+                            <div className="h-10 w-10 rounded-lg bg-[#fe2c55]/10 flex items-center justify-center border border-border flex-shrink-0 overflow-hidden">
+                              {widget.tiktokAvatarUrl ? (
+                                <img src={widget.tiktokAvatarUrl} alt="" className="h-full w-full object-cover" />
+                              ) : (
+                                <Music2 className="h-5 w-5 text-[#fe2c55]" />
+                              )}
+                            </div>
+                            <div className="flex flex-col overflow-hidden">
+                              <span className="text-sm font-medium text-foreground truncate">
+                                {widget.tiktokName || (widget.tiktokUsername ? `@${widget.tiktokUsername}` : "TikTok")}
+                              </span>
+                              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                {widget.tiktokFollowerCount != null ? (
+                                  <span className="flex items-center gap-1">
+                                    <Users className="h-3 w-3" /> {widget.tiktokFollowerCount.toLocaleString()} followers
+                                  </span>
+                                ) : (
+                                  <span className="text-green-600 font-medium">Connected</span>
+                                )}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center border border-border flex-shrink-0">
+                              <Music2 className="h-5 w-5 text-muted-foreground opacity-50" />
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-sm font-medium text-muted-foreground">No source connected</span>
+                              <span className="text-xs text-muted-foreground">Add a profile, hashtag, or video</span>
                             </div>
                           </>
                         )

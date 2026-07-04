@@ -13,4 +13,5 @@ export const WidgetType = {
   instagram: 'instagram',
   google_reviews: 'google_reviews',
   linkedin: 'linkedin',
+  tiktok: 'tiktok',
 } as const;

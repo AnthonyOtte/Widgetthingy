@@ -8,6 +8,7 @@ import {
   sourcesTable,
   googlePlacesTable,
   linkedinCompanyTable,
+  tiktokAccountTable,
   type WidgetType,
 } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
@@ -15,13 +16,14 @@ import { nanoid } from "nanoid";
 
 const router = Router();
 
-const WIDGET_TYPES = ["instagram", "google_reviews", "linkedin"] as const;
+const WIDGET_TYPES = ["instagram", "google_reviews", "linkedin", "tiktok"] as const;
 
 type WidgetRow = typeof widgetsTable.$inferSelect;
 type AcctRow = typeof instagramAccountsTable.$inferSelect;
 type ScrapeRow = typeof instagramScrapeStateTable.$inferSelect;
 type PlaceRow = typeof googlePlacesTable.$inferSelect;
 type LinkedinRow = typeof linkedinCompanyTable.$inferSelect;
+type TiktokRow = typeof tiktokAccountTable.$inferSelect;
 
 // Instagram connection can come from EITHER an OAuth account or a username
 // scrape source. `scrape` carries cached header data (may be empty on a
@@ -33,6 +35,14 @@ type InstagramConn = {
   scrapeUsername?: string | null;
 };
 
+// TikTok connection: cached account meta (may be empty before the first scrape)
+// plus the primary profile-source handle, so the card reads as connected as soon
+// as a source is added — before the background scrape lands.
+type TiktokConn = {
+  account?: TiktokRow | null;
+  sourceHandle?: string | null;
+};
+
 // A single response shape for every widget, carrying the discriminating `type`
 // plus connection summaries for whichever source applies. The admin branches on
 // `type` to decide which fields are meaningful.
@@ -40,12 +50,16 @@ function widgetResponse(
   widget: WidgetRow,
   ig?: InstagramConn | null,
   place?: PlaceRow | null,
-  linkedin?: LinkedinRow | null
+  linkedin?: LinkedinRow | null,
+  tiktok?: TiktokConn | null
 ) {
   const acct = ig?.acct ?? null;
   const scrape = ig?.scrape ?? null;
   const scrapeUsername = ig?.scrapeUsername ?? null;
   const scrapeConnected = !!scrape || !!scrapeUsername;
+  const ttAccount = tiktok?.account ?? null;
+  const ttSourceHandle = tiktok?.sourceHandle ?? null;
+  const tiktokConnected = !!ttAccount || !!ttSourceHandle;
   return {
     id: widget.id,
     name: widget.name,
@@ -62,6 +76,11 @@ function widgetResponse(
     linkedinName: linkedin?.name ?? null,
     linkedinFollowerCount: linkedin?.followerCount ?? null,
     linkedinLogoUrl: linkedin?.logoUrl ?? null,
+    tiktokConnected,
+    tiktokUsername: ttAccount?.handle ?? ttSourceHandle ?? null,
+    tiktokName: ttAccount?.displayName ?? null,
+    tiktokFollowerCount: ttAccount?.followerCount ?? null,
+    tiktokAvatarUrl: ttAccount?.avatarUrl ?? null,
   };
 }
 
@@ -91,6 +110,26 @@ async function loadInstagramConn(widgetId: string): Promise<InstagramConn> {
   return { acct, scrape, scrapeUsername };
 }
 
+// Load the TikTok connection for a single widget: cached account meta plus the
+// primary profile-source handle.
+async function loadTiktokConn(widgetId: string): Promise<TiktokConn> {
+  const [account, sources] = await Promise.all([
+    db
+      .select()
+      .from(tiktokAccountTable)
+      .where(eq(tiktokAccountTable.widgetId, widgetId))
+      .limit(1)
+      .then((r) => r[0] ?? null),
+    db
+      .select()
+      .from(sourcesTable)
+      .where(eq(sourcesTable.widgetId, widgetId))
+      .orderBy(sourcesTable.position),
+  ]);
+  const sourceHandle = sources.find((s) => s.type === "profile")?.value ?? null;
+  return { account, sourceHandle };
+}
+
 // GET /widgets - list all
 router.get("/widgets", async (_req, res) => {
   try {
@@ -114,6 +153,11 @@ router.get("/widgets", async (_req, res) => {
       .from(linkedinCompanyTable)
       .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
 
+    const tiktokMap = await db
+      .select()
+      .from(tiktokAccountTable)
+      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
+
     const scrapeMap = await db
       .select()
       .from(instagramScrapeStateTable)
@@ -132,6 +176,19 @@ router.get("/widgets", async (_req, res) => {
         return map;
       });
 
+    // Primary profile-type source per widget, used to show a TikTok widget as
+    // connected before its first scrape lands.
+    const tiktokSourceMap = await db
+      .select()
+      .from(sourcesTable)
+      .where(eq(sourcesTable.type, "profile"))
+      .orderBy(sourcesTable.position)
+      .then((rows) => {
+        const map: Record<string, string> = {};
+        for (const r of rows) if (!(r.widgetId in map)) map[r.widgetId] = r.value;
+        return map;
+      });
+
     res.json(
       widgets.map((w) =>
         widgetResponse(
@@ -142,7 +199,11 @@ router.get("/widgets", async (_req, res) => {
             scrapeUsername: accountSourceMap[w.id] ?? null,
           },
           placeMap[w.id],
-          linkedinMap[w.id]
+          linkedinMap[w.id],
+          {
+            account: tiktokMap[w.id] ?? null,
+            sourceHandle: tiktokSourceMap[w.id] ?? null,
+          }
         )
       )
     );
@@ -192,7 +253,7 @@ router.get("/widgets/:id", async (req, res) => {
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
-  const [ig, place, linkedin] = await Promise.all([
+  const [ig, place, linkedin, tiktok] = await Promise.all([
     loadInstagramConn(widget.id),
     db
       .select()
@@ -206,9 +267,10 @@ router.get("/widgets/:id", async (req, res) => {
       .where(eq(linkedinCompanyTable.widgetId, widget.id))
       .limit(1)
       .then((r) => r[0]),
+    loadTiktokConn(widget.id),
   ]);
 
-  return res.json(widgetResponse(widget, ig, place, linkedin));
+  return res.json(widgetResponse(widget, ig, place, linkedin, tiktok));
 });
 
 // PUT /widgets/:id - update name
@@ -226,7 +288,7 @@ router.put("/widgets/:id", async (req, res) => {
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
-  const [ig, place, linkedin] = await Promise.all([
+  const [ig, place, linkedin, tiktok] = await Promise.all([
     loadInstagramConn(widget.id),
     db
       .select()
@@ -240,9 +302,10 @@ router.put("/widgets/:id", async (req, res) => {
       .where(eq(linkedinCompanyTable.widgetId, widget.id))
       .limit(1)
       .then((r) => r[0]),
+    loadTiktokConn(widget.id),
   ]);
 
-  return res.json(widgetResponse(widget, ig, place, linkedin));
+  return res.json(widgetResponse(widget, ig, place, linkedin, tiktok));
 });
 
 // DELETE /widgets/:id
@@ -337,6 +400,7 @@ router.get("/widgets/:id/account", async (req, res) => {
 export function defaultConfigForType(type: WidgetType) {
   if (type === "google_reviews") return defaultGoogleConfig();
   if (type === "linkedin") return defaultLinkedinConfig();
+  if (type === "tiktok") return defaultTiktokConfig();
   return defaultInstagramConfig();
 }
 
@@ -497,6 +561,57 @@ function defaultLinkedinConfig() {
         bgColor: "#ffffff",
         textColor: "#1a1a1a",
         accentColor: "#0a66c2", // LinkedIn brand blue
+        borderColor: "#e0e0e0",
+        customCss: "",
+      },
+      settings: { showBranding: true },
+    },
+  };
+}
+
+// TikTok config is namespaced under `tiktok` (same reasoning as `google` and
+// `linkedin`): its layout/header/post/style never collide with the Instagram
+// config at the top level, keeping a single WidgetConfig type unambiguous.
+function defaultTiktokConfig() {
+  return {
+    tiktok: {
+      layout: {
+        type: "grid", // grid | list | carousel | masonry
+        columns: 3,
+        gap: "12px",
+        width: "100%",
+        maxPosts: 9,
+        sliderSettings: { autoplay: false, autoplayInterval: 4000, loop: true, arrows: true },
+      },
+      header: {
+        show: true,
+        showAvatar: true,
+        showName: true,
+        showHandle: true,
+        showFollowers: true,
+        showFollowButton: true,
+        title: "",
+      },
+      post: {
+        elements: {
+          cover: true,
+          caption: true,
+          author: true,
+          date: true,
+          views: true,
+          likes: true,
+          comments: true,
+          tiktokLogo: true,
+        },
+        aspectRatio: "9:16", // 9:16 | 1:1
+        captionMaxLength: 120,
+        clickAction: "tiktok", // tiktok | none
+      },
+      style: {
+        colorScheme: "light", // light | dark
+        bgColor: "#ffffff",
+        textColor: "#161823",
+        accentColor: "#fe2c55", // TikTok brand red
         borderColor: "#e0e0e0",
         customCss: "",
       },
