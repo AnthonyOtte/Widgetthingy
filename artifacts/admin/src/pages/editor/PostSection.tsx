@@ -181,6 +181,17 @@ export function PostSection({ config, onChange }: PostSectionProps) {
 
       <Separator />
 
+      {/* Follow Button (header) */}
+      <div className="flex items-center justify-between">
+        <Label className="text-sm font-medium">Follow Button</Label>
+        <Switch
+          checked={config?.header?.showFollowButton !== false}
+          onCheckedChange={(v) => onChange("header.showFollowButton", v)}
+        />
+      </div>
+
+      <Separator />
+
       {/* Click Action */}
       <div className="flex items-center justify-between">
         <Label className="text-sm font-medium">On Post Click</Label>

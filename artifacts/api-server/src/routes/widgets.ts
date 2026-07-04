@@ -352,7 +352,7 @@ function defaultInstagramConfig() {
       gap: "4px",
       width: "100%",
       mobileBreakpoints: [],
-      sliderSettings: { autoplay: false, autoplayInterval: 3000, loop: true, arrows: true },
+      sliderSettings: { autoplay: false, autoplayInterval: 3000, loop: true, arrows: true, arrowStyle: "solid", arrowShape: "chevron", arrowPosition: "inside", arrowOpacity: 100 },
       feedTitle: "",
     },
     header: {
@@ -396,7 +396,7 @@ function defaultInstagramConfig() {
     style: {
       colorScheme: "Default",
       postStyle: { bgColor: "#ffffff", textColor: "#000000", linksColor: "#3d5af1" },
-      loadMoreButton: { bgColor: "#3d5af1", textColor: "#ffffff" },
+      loadMoreButton: { bgColor: "#3d5af1", textColor: "#ffffff", enabled: true },
       popup: { bgColor: "#ffffff", textColor: "#000000" },
       customCss: "",
     },

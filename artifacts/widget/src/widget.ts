@@ -62,7 +62,7 @@
       width?: string;
       feedTitle?: string;
       mobileBreakpoints?: { breakpoint?: number; columns?: number; rows?: number }[];
-      sliderSettings?: { autoplay?: boolean; autoplayInterval?: number; loop?: boolean; arrows?: boolean };
+      sliderSettings?: { autoplay?: boolean; autoplayInterval?: number; loop?: boolean; arrows?: boolean; arrowStyle?: "solid" | "glass" | "minimal"; arrowShape?: "chevron" | "arrow" | "triangle"; arrowPosition?: "inside" | "edge" | "outside"; arrowOpacity?: number };
     };
     header?: {
       show?: boolean;
@@ -105,7 +105,7 @@
     style?: {
       colorScheme?: string;
       postStyle?: { bgColor?: string; textColor?: string; linksColor?: string };
-      loadMoreButton?: { bgColor?: string; textColor?: string };
+      loadMoreButton?: { bgColor?: string; textColor?: string; enabled?: boolean };
       popup?: { bgColor?: string; textColor?: string };
       customCss?: string;
     };
@@ -788,18 +788,50 @@
     const ensureArrows = () => {
       if (arrowsAdded || ss.arrows === false || track.children.length <= cols) return;
       arrowsAdded = true;
+      const aStyle = ss.arrowStyle ?? "solid";
+      const pos = ss.arrowPosition ?? "inside";
+      // "outside" reserves a horizontal gutter on the wrapper so the arrows sit
+      // beside the track without overflowing (which would clip in overflow-hidden hosts).
+      const offset = pos === "outside" ? "4px" : pos === "edge" ? "-4px" : "6px";
+      if (pos === "outside") {
+        wrap.style.boxSizing = "border-box";
+        wrap.style.paddingLeft = "46px";
+        wrap.style.paddingRight = "46px";
+      }
+      const opacity = ss.arrowOpacity == null ? 1 : Math.max(0, Math.min(100, ss.arrowOpacity)) / 100;
       const mk = (label: string, dir: number, side: "left" | "right") => {
-        const b = el("button", {
-          position: "absolute", top: "50%", [side]: "6px", transform: "translateY(-50%)",
-          width: "38px", height: "38px", borderRadius: "50%", border: "none",
-          background: pal.btnBg, color: pal.btnText, cursor: "pointer", fontSize: "18px", lineHeight: "1",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.25)", zIndex: "2",
-        } as Record<string, string>, label);
+        const s: Record<string, string> = {
+          position: "absolute", top: "50%", [side]: offset, transform: "translateY(-50%)",
+          width: "38px", height: "38px", borderRadius: "50%", cursor: "pointer",
+          fontSize: "18px", lineHeight: "1", zIndex: "2", opacity: String(opacity),
+          display: "flex", alignItems: "center", justifyContent: "center",
+          transition: "opacity 0.2s, transform 0.2s",
+        };
+        if (aStyle === "glass") {
+          Object.assign(s, {
+            background: "rgba(255,255,255,0.18)", color: "#fff",
+            border: "1px solid rgba(255,255,255,0.4)", backdropFilter: "blur(10px)",
+            WebkitBackdropFilter: "blur(10px)", boxShadow: "0 2px 10px rgba(0,0,0,0.18)",
+          });
+        } else if (aStyle === "minimal") {
+          Object.assign(s, {
+            background: "transparent", color: pal.text, border: "none",
+            boxShadow: "none", fontSize: "26px", fontWeight: "700",
+          });
+        } else {
+          Object.assign(s, {
+            background: pal.btnBg, color: pal.btnText, border: "none",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.25)",
+          });
+        }
+        const b = el("button", s, label);
         b.addEventListener("click", () => track.scrollBy({ left: dir * step(), behavior: "smooth" }));
         return b;
       };
-      wrap.appendChild(mk("‹", -1, "left"));
-      wrap.appendChild(mk("›", 1, "right"));
+      const shape = ss.arrowShape ?? "chevron";
+      const glyphs = shape === "arrow" ? ["\u2190", "\u2192"] : shape === "triangle" ? ["\u25C0", "\u25B6"] : ["\u2039", "\u203A"];
+      wrap.appendChild(mk(glyphs[0], -1, "left"));
+      wrap.appendChild(mk(glyphs[1], 1, "right"));
     };
     ensureArrows();
     el2.appendChild(wrap);
@@ -856,9 +888,10 @@
     el2: HTMLElement,
     pal: IgPalette,
     initialHasMore: boolean,
-    loadMore: () => Promise<boolean>
+    loadMore: () => Promise<boolean>,
+    enabled: boolean
   ) {
-    if (!initialHasMore) return;
+    if (!enabled || !initialHasMore) return;
     const btn = el("button", {
       display: "block", margin: "16px auto 0", padding: "10px 28px", background: pal.btnBg, color: pal.btnText,
       border: "none", borderRadius: "6px", fontSize: "14px", fontWeight: "600", cursor: "pointer",
@@ -939,7 +972,7 @@
       loaded = loaded.concat(items);
       appendCells(items);
       return next.hasMore === true;
-    });
+    }, config.style?.loadMoreButton?.enabled !== false);
 
     injectIgCustomCss(el2, config);
   }

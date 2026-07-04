@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Trash2, Plus, LayoutGrid, SlidersHorizontal } from "lucide-react";
 
 interface LayoutSectionProps {
@@ -129,6 +130,34 @@ export function LayoutSection({ config, onChange }: LayoutSectionProps) {
           <FieldRow label="Show Arrows">
             <Switch checked={ss.arrows !== false} onCheckedChange={(v) => setSlider("arrows", v)} />
           </FieldRow>
+          {ss.arrows !== false && (
+            <>
+              <FieldRow label="Arrow Style">
+                <SelectRow
+                  value={ss.arrowStyle ?? "solid"}
+                  onChange={(v) => setSlider("arrowStyle", v)}
+                  options={[["solid", "Solid"], ["glass", "Glass"], ["minimal", "Minimal"]]}
+                />
+              </FieldRow>
+              <FieldRow label="Arrow Type">
+                <SelectRow
+                  value={ss.arrowShape ?? "chevron"}
+                  onChange={(v) => setSlider("arrowShape", v)}
+                  options={[["chevron", "Chevron"], ["arrow", "Arrow"], ["triangle", "Triangle"]]}
+                />
+              </FieldRow>
+              <FieldRow label="Position">
+                <SelectRow
+                  value={ss.arrowPosition ?? "inside"}
+                  onChange={(v) => setSlider("arrowPosition", v)}
+                  options={[["inside", "Inside"], ["edge", "Edge"], ["outside", "Outside"]]}
+                />
+              </FieldRow>
+              <FieldRow label="Opacity (%)">
+                <NumberInput value={ss.arrowOpacity ?? 100} onChange={(v) => setSlider("arrowOpacity", v)} min={0} max={100} step={5} />
+              </FieldRow>
+            </>
+          )}
         </div>
       </SubPageWrapper>
     );
@@ -239,6 +268,21 @@ function ToggleButtons({ options, value, onChange }: { options: { value: string;
         </button>
       ))}
     </div>
+  );
+}
+
+function SelectRow({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="w-[140px]">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map(([v, label]) => (
+          <SelectItem key={v} value={v}>{label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

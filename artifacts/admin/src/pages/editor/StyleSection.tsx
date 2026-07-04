@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -117,8 +118,16 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
     return (
       <SubPageWrapper title="Load More Button" onBack={() => setSubPage("main")}>
         <div className="space-y-4">
-          <ColorRow label="Background Color" value={lb.bgColor} onChange={(v) => set("loadMoreButton.bgColor", v)} />
-          <ColorRow label="Text Color" value={lb.textColor} onChange={(v) => set("loadMoreButton.textColor", v)} />
+          <div className="flex items-center justify-between">
+            <Label className="text-sm">Show Load More Button</Label>
+            <Switch checked={lb.enabled !== false} onCheckedChange={(v) => set("loadMoreButton.enabled", v)} />
+          </div>
+          {lb.enabled !== false && (
+            <>
+              <ColorRow label="Background Color" value={lb.bgColor} onChange={(v) => set("loadMoreButton.bgColor", v)} />
+              <ColorRow label="Text Color" value={lb.textColor} onChange={(v) => set("loadMoreButton.textColor", v)} />
+            </>
+          )}
         </div>
       </SubPageWrapper>
     );
@@ -193,7 +202,7 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Fine-tune Colors</h3>
         <SubPageLink label="Post Style" description="Background, text, links" onClick={() => setSubPage("postStyle")} />
-        <SubPageLink label="Load More Button" description="Button background and text" onClick={() => setSubPage("loadMore")} />
+        <SubPageLink label="Load More Button" description={style.loadMoreButton?.enabled === false ? "Hidden" : "Button background and text"} onClick={() => setSubPage("loadMore")} />
         <SubPageLink label="Popup" description="Popup background and text" onClick={() => setSubPage("popup")} />
         <SubPageLink label="Custom CSS" description={style.customCss ? "Custom styles applied" : "None"} onClick={() => setSubPage("css")} />
       </div>
