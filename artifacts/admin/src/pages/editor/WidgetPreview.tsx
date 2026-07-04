@@ -43,11 +43,14 @@ function plainJson(config: unknown): string | null {
 // The controller injected into the iframe before anything else. It owns the
 // fetch interceptor, the one-time bundle/feed caching, and the flash-free
 // re-render-on-message loop. `initialOverride` is the config captured at mount.
-function buildSrcDoc(widgetId: string, initialOverride: string | null): string {
+function buildSrcDoc(widgetId: string, initialOverride: string | null, cacheBust: number): string {
   const controller = `
 (function(){
   var WIDGET_ID = ${JSON.stringify(widgetId)};
-  var WIDGET_JS = window.location.origin + "/api/widget.js";
+  // Cache-bust the bundle per mount so the preview always runs the latest widget
+  // build (the bundle is served with a 1h max-age for customer embeds; the admin
+  // preview must reflect fixes immediately). Customer <script> tags are unaffected.
+  var WIDGET_JS = window.location.origin + "/api/widget.js?t=" + ${JSON.stringify(String(cacheBust))};
   var override = ${initialOverride != null ? initialOverride : "null"};
   var cache = {};
   var bundleText = null;
@@ -163,7 +166,7 @@ export function WidgetPreview({
     const j = plainJson(configRef.current);
     lastSentRef.current = j;
     const escaped = j ? j.replace(/</g, "\\u003c") : null;
-    return buildSrcDoc(widgetId, escaped);
+    return buildSrcDoc(widgetId, escaped, previewKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [widgetId, previewKey]);
 

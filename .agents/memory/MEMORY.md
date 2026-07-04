@@ -5,3 +5,4 @@
 - [Widget platform security & CORS](widget-security.md) — admin session-cookie auth + per-path CORS + Origin CSRF guard; Replit proxy rewrites SameSite & needs Secure cookies
 - [Widget preview isolation](widget-preview-isolation.md) — admin previews of the embed must use an isolated iframe; widget.js init() scans the whole document & isn't idempotent
 - [Widget render isolation & feed pagination](widget-render-isolation.md) — IG renders in Shadow DOM, popup in body-level shadow portal; maxPosts-capped offset/limit paging; Load More fetches from API (grid+slider)
+- [Instagram CDN images blocked cross-origin](instagram-cdn-corp.md) — IG/FB CDN media sends CORP:same-origin → blank cross-origin `<img>`; fix: proxy via /api/image re-serving CORP:cross-origin (curl 200 is misleading)

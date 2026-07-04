@@ -10,6 +10,7 @@ import feedRouter from "./feed";
 import adminAuthRouter from "./admin-auth";
 import { oauthCallbackRouter, oauthStartRouter } from "./auth";
 import widgetBundleRouter from "./widget-bundle";
+import imageProxyRouter from "./image-proxy";
 import { requireAdmin } from "../middleware/requireAdmin";
 
 const router: IRouter = Router();
@@ -58,7 +59,7 @@ const adminCors = cors({
 
 // req.path inside this router is mount-relative (the "/api" prefix is stripped).
 function isPublicPath(p: string): boolean {
-  return p === "/widget.js" || p === "/healthz" || /\/feed$/.test(p);
+  return p === "/widget.js" || p === "/healthz" || p === "/image" || /\/feed$/.test(p);
 }
 
 // Choose the CORS policy per request by path: public endpoints stay open to all
@@ -89,6 +90,7 @@ router.use((req: Request, res, next) => {
 router.use(healthRouter); // GET /healthz
 router.use(feedRouter); // GET /widgets/:id/feed (public embed data)
 router.use(widgetBundleRouter); // GET /widget.js (public embed script)
+router.use(imageProxyRouter); // GET /image?u= (public CDN media proxy)
 router.use(adminAuthRouter); // POST /auth/login, POST /auth/logout, GET /auth/session
 router.use(oauthCallbackRouter); // GET /auth/instagram/callback (protected by signed state)
 

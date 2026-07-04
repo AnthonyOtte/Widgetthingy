@@ -16,7 +16,7 @@ const GRAPH_VERSION = "v21.0";
 // Posts are refreshed from Instagram at most once per STALE_MS. On a total
 // upstream failure we don't burn the whole window — we rewind updatedAt so the
 // next read retries after ~RETRY_BACKOFF_MS instead.
-const STALE_MS = 15 * 60 * 1000;
+const STALE_MS = 2 * 60 * 60 * 1000;
 const RETRY_BACKOFF_MS = 5 * 60 * 1000;
 
 // Apify Instagram scraper — fetches public posts by username without OAuth.

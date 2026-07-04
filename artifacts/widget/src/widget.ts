@@ -265,6 +265,24 @@
     return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   }
 
+  // Instagram/Facebook CDN media is served with Cross-Origin-Resource-Policy:
+  // same-origin, so browsers refuse to render it via <img>/<video> on any other
+  // domain (net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin). Route those URLs through
+  // our own /api/image proxy, which re-serves the bytes with a permissive CORP
+  // header. Non-CDN URLs (data:, blob:, anything else) are returned untouched.
+  function proxyMedia(url: string | null | undefined): string {
+    if (!url) return "";
+    try {
+      const host = new URL(url, API_BASE || location.href).hostname;
+      if (/(^|\.)cdninstagram\.com$/i.test(host) || /(^|\.)fbcdn\.net$/i.test(host)) {
+        return `${API_BASE}/api/image?u=${encodeURIComponent(url)}`;
+      }
+    } catch {
+      /* not an absolute URL — leave as-is */
+    }
+    return url;
+  }
+
   function el<K extends keyof HTMLElementTagNameMap>(
     tag: K,
     style?: Record<string, string>,
@@ -414,7 +432,7 @@
   function igMediaThumb(post: Post, ar: string, pal: IgPalette): HTMLElement {
     const box = el("div", { position: "relative", overflow: "hidden", aspectRatio: ar, background: pal.border });
     const img = el("img", { width: "100%", height: "100%", objectFit: "cover", display: "block" });
-    img.src = post.thumbnailUrl ?? post.mediaUrl;
+    img.src = proxyMedia(post.thumbnailUrl ?? post.mediaUrl);
     img.referrerPolicy = "no-referrer";
     img.loading = "lazy";
     box.appendChild(img);
@@ -476,7 +494,7 @@
 
     const isVideo = post.mediaType === "VIDEO";
     const mediaEl = document.createElement(isVideo ? "video" : "img") as HTMLImageElement | HTMLVideoElement;
-    mediaEl.src = isVideo ? (post.mediaUrl ?? post.thumbnailUrl ?? "") : (post.thumbnailUrl ?? post.mediaUrl);
+    mediaEl.src = proxyMedia(isVideo ? (post.mediaUrl ?? post.thumbnailUrl ?? "") : (post.thumbnailUrl ?? post.mediaUrl));
     (mediaEl as HTMLImageElement).referrerPolicy = "no-referrer";
     if (isVideo) {
       const v = mediaEl as HTMLVideoElement;
@@ -490,7 +508,7 @@
       const user = el("div", { display: "flex", alignItems: "center", gap: "10px", borderBottom: `1px solid ${pal.popupText}22`, paddingBottom: "12px" });
       if (account.profilePicUrl) {
         const pic = el("img", { width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover" });
-        pic.src = account.profilePicUrl; pic.referrerPolicy = "no-referrer";
+        pic.src = proxyMedia(account.profilePicUrl); pic.referrerPolicy = "no-referrer";
         pic.onerror = () => pic.replaceWith(avatarInitial(account.username, 40, pal.link));
         user.appendChild(pic);
       } else {
@@ -569,7 +587,7 @@
     if (header.showAvatar !== false) {
       if (account.profilePicUrl) {
         const pic = el("img", { width: "64px", height: "64px", borderRadius: "50%", objectFit: "cover", flex: "0 0 auto" });
-        pic.src = account.profilePicUrl; pic.referrerPolicy = "no-referrer";
+        pic.src = proxyMedia(account.profilePicUrl); pic.referrerPolicy = "no-referrer";
         pic.onerror = () => pic.replaceWith(avatarInitial(account.displayName ?? account.username, 64, pal.link));
         bar.appendChild(pic);
       } else {
@@ -666,7 +684,7 @@
       const head = el("div", { display: "flex", alignItems: "center", gap: "8px" });
       if (account?.profilePicUrl) {
         const pic = el("img", { width: "28px", height: "28px", borderRadius: "50%", objectFit: "cover" });
-        pic.src = account.profilePicUrl; pic.referrerPolicy = "no-referrer";
+        pic.src = proxyMedia(account.profilePicUrl); pic.referrerPolicy = "no-referrer";
         pic.onerror = () => pic.replaceWith(avatarInitial(handle, 28, pal.link));
         head.appendChild(pic);
       } else {
