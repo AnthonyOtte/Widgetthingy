@@ -4,6 +4,8 @@ import {
   widgetsTable,
   widgetConfigsTable,
   instagramAccountsTable,
+  instagramScrapeStateTable,
+  sourcesTable,
   googlePlacesTable,
   linkedinCompanyTable,
   type WidgetType,
@@ -17,26 +19,41 @@ const WIDGET_TYPES = ["instagram", "google_reviews", "linkedin"] as const;
 
 type WidgetRow = typeof widgetsTable.$inferSelect;
 type AcctRow = typeof instagramAccountsTable.$inferSelect;
+type ScrapeRow = typeof instagramScrapeStateTable.$inferSelect;
 type PlaceRow = typeof googlePlacesTable.$inferSelect;
 type LinkedinRow = typeof linkedinCompanyTable.$inferSelect;
+
+// Instagram connection can come from EITHER an OAuth account or a username
+// scrape source. `scrape` carries cached header data (may be empty on a
+// widget's first load); `scrapeUsername` is the primary account source value,
+// used so the card reads as connected before the first scrape completes.
+type InstagramConn = {
+  acct?: AcctRow | null;
+  scrape?: ScrapeRow | null;
+  scrapeUsername?: string | null;
+};
 
 // A single response shape for every widget, carrying the discriminating `type`
 // plus connection summaries for whichever source applies. The admin branches on
 // `type` to decide which fields are meaningful.
 function widgetResponse(
   widget: WidgetRow,
-  acct?: AcctRow | null,
+  ig?: InstagramConn | null,
   place?: PlaceRow | null,
   linkedin?: LinkedinRow | null
 ) {
+  const acct = ig?.acct ?? null;
+  const scrape = ig?.scrape ?? null;
+  const scrapeUsername = ig?.scrapeUsername ?? null;
+  const scrapeConnected = !!scrape || !!scrapeUsername;
   return {
     id: widget.id,
     name: widget.name,
     type: widget.type,
     createdAt: widget.createdAt.toISOString(),
-    accountConnected: !!acct,
-    accountUsername: acct?.username ?? null,
-    accountProfilePic: acct?.profilePicUrl ?? null,
+    accountConnected: !!acct || scrapeConnected,
+    accountUsername: acct?.username ?? scrape?.username ?? scrapeUsername ?? null,
+    accountProfilePic: acct?.profilePicUrl ?? scrape?.profilePicUrl ?? null,
     placeConnected: !!place,
     placeName: place?.name ?? null,
     placeRating: place?.rating ?? null,
@@ -46,6 +63,32 @@ function widgetResponse(
     linkedinFollowerCount: linkedin?.followerCount ?? null,
     linkedinLogoUrl: linkedin?.logoUrl ?? null,
   };
+}
+
+// Load the Instagram connection for a single widget: OAuth account (if any),
+// cached scrape header data, and the primary account-type source value.
+async function loadInstagramConn(widgetId: string): Promise<InstagramConn> {
+  const [acct, scrape, sources] = await Promise.all([
+    db
+      .select()
+      .from(instagramAccountsTable)
+      .where(eq(instagramAccountsTable.widgetId, widgetId))
+      .limit(1)
+      .then((r) => r[0] ?? null),
+    db
+      .select()
+      .from(instagramScrapeStateTable)
+      .where(eq(instagramScrapeStateTable.widgetId, widgetId))
+      .limit(1)
+      .then((r) => r[0] ?? null),
+    db
+      .select()
+      .from(sourcesTable)
+      .where(eq(sourcesTable.widgetId, widgetId))
+      .orderBy(sourcesTable.position),
+  ]);
+  const scrapeUsername = sources.find((s) => s.type === "account")?.value ?? null;
+  return { acct, scrape, scrapeUsername };
 }
 
 // GET /widgets - list all
@@ -71,9 +114,36 @@ router.get("/widgets", async (_req, res) => {
       .from(linkedinCompanyTable)
       .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
 
+    const scrapeMap = await db
+      .select()
+      .from(instagramScrapeStateTable)
+      .then((rows) => Object.fromEntries(rows.map((r) => [r.widgetId, r])));
+
+    // Primary account-type source per widget (lowest position wins), used to
+    // show a scrape-based widget as connected before its first scrape lands.
+    const accountSourceMap = await db
+      .select()
+      .from(sourcesTable)
+      .where(eq(sourcesTable.type, "account"))
+      .orderBy(sourcesTable.position)
+      .then((rows) => {
+        const map: Record<string, string> = {};
+        for (const r of rows) if (!(r.widgetId in map)) map[r.widgetId] = r.value;
+        return map;
+      });
+
     res.json(
       widgets.map((w) =>
-        widgetResponse(w, accountMap[w.id], placeMap[w.id], linkedinMap[w.id])
+        widgetResponse(
+          w,
+          {
+            acct: accountMap[w.id],
+            scrape: scrapeMap[w.id],
+            scrapeUsername: accountSourceMap[w.id] ?? null,
+          },
+          placeMap[w.id],
+          linkedinMap[w.id]
+        )
       )
     );
   } catch (err) {
@@ -122,13 +192,8 @@ router.get("/widgets/:id", async (req, res) => {
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
-  const [acct, place, linkedin] = await Promise.all([
-    db
-      .select()
-      .from(instagramAccountsTable)
-      .where(eq(instagramAccountsTable.widgetId, widget.id))
-      .limit(1)
-      .then((r) => r[0]),
+  const [ig, place, linkedin] = await Promise.all([
+    loadInstagramConn(widget.id),
     db
       .select()
       .from(googlePlacesTable)
@@ -143,7 +208,7 @@ router.get("/widgets/:id", async (req, res) => {
       .then((r) => r[0]),
   ]);
 
-  return res.json(widgetResponse(widget, acct, place, linkedin));
+  return res.json(widgetResponse(widget, ig, place, linkedin));
 });
 
 // PUT /widgets/:id - update name
@@ -161,13 +226,8 @@ router.put("/widgets/:id", async (req, res) => {
 
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
-  const [acct, place, linkedin] = await Promise.all([
-    db
-      .select()
-      .from(instagramAccountsTable)
-      .where(eq(instagramAccountsTable.widgetId, widget.id))
-      .limit(1)
-      .then((r) => r[0]),
+  const [ig, place, linkedin] = await Promise.all([
+    loadInstagramConn(widget.id),
     db
       .select()
       .from(googlePlacesTable)
@@ -182,7 +242,7 @@ router.put("/widgets/:id", async (req, res) => {
       .then((r) => r[0]),
   ]);
 
-  return res.json(widgetResponse(widget, acct, place, linkedin));
+  return res.json(widgetResponse(widget, ig, place, linkedin));
 });
 
 // DELETE /widgets/:id

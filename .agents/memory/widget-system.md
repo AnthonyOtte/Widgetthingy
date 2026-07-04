@@ -48,14 +48,17 @@ The admin runs inside Replit's preview iframe. Navigating the iframe (or an `<a 
 - Requires `APIFY_TOKEN` env secret; silently no-ops if absent
 - Actor: `apify~instagram-scraper`, synchronous run endpoint: `POST /v2/acts/{actor}/run-sync-get-dataset-items?token=...&timeout=90`
 - Input: `{ directUrls: ["https://www.instagram.com/{username}/"], resultsType: "posts", resultsLimit: 50 }`
-- Throttled via `instagram_scrape_state` table (one row per widgetId, `refreshedAt` column)
-- Stale-while-revalidate: if posts already cached → fire-and-forget background refresh via `setImmediate`; if cache empty → blocks so first visitor sees posts
+- Throttled via `instagram_scrape_state` table (one row per widgetId, `refreshedAt` column); STALE_MS is 2h
+- Stale-while-revalidate: refresh is ALWAYS fire-and-forget via `setImmediate` (never blocks the HTTP response — a blocking 50-90s Apify run breaks the Vite proxy/iframe fetch). Empty posts on first load is acceptable; the next request after the run serves cached data.
 - Optimistic `refreshedAt` update before the Apify call prevents concurrent duplicate runs
-- Account info (username only) stored in `instagram_scrape_state` after first successful scrape; profilePicUrl/followerCount not available from posts-only scrape
+- **Profile header (pic/name/counts) needs a SEPARATE `resultsType: "details"` scrape** — the `posts` scrape returns `ownerUsername`/`ownerFullName` but `ownerProfilePicUrl` is ALWAYS null. `details` returns `profilePicUrl`/`profilePicUrlHD`/`fullName`/`followersCount`/`postsCount`. So refresh does N posts-scrapes + 1 details-scrape (for the primary account source) per window.
+- **Non-destructive persistence rule:** on a details-scrape failure, only update `username`+`refreshedAt`; NEVER write the profile fields as null, or one transient Apify miss erases the cached avatar/name/counts and the header regresses to the letter-fallback.
+- Profile pic URLs are IG CDN → must go through the `/api/image` proxy (CORP:cross-origin) like post media; widget `proxyMedia()` handles this.
+- Dashboard "connected" for scrape widgets: `widgets.ts` `accountConnected = !!oauthAcct || hasScrapeStateOrAccountSource` — do NOT gate on OAuth account alone or scrape-only widgets show "Not connected".
 
 ## DB schema
 - Tables: widgets, sources, instagram_accounts, widget_configs, instagram_posts, instagram_scrape_state
-- Posts are cached and refreshed if account updatedAt is >1hr old (OAuth) or scrape_state refreshedAt >15min (Apify)
+- Posts are cached and refreshed once per STALE_MS (2h) for both the OAuth path (account `updatedAt`) and the Apify path (scrape_state `refreshedAt`)
 - Widget configs stored as JSONB blob in widget_configs table
 - `instagram_scrape_state` has widgetId (unique), refreshedAt, username, displayName, profilePicUrl, followerCount, postCount
 

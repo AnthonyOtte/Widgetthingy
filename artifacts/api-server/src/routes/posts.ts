@@ -371,6 +371,70 @@ async function fetchByUsernameApify(username: string): Promise<FetchResult> {
   }
 }
 
+// Profile-level data returned by the Apify "details" scrape. The "posts"
+// resultsType does NOT include the profile picture, so we fetch details
+// separately to populate the widget header avatar/name/counts.
+type ProfileDetails = {
+  username: string;
+  displayName: string | null;
+  profilePicUrl: string | null;
+  followerCount: number | null;
+  postCount: number | null;
+};
+
+// Shape of an item returned by the Apify Instagram scraper with
+// resultsType "details".
+type ApifyProfile = {
+  username?: string;
+  fullName?: string | null;
+  profilePicUrl?: string | null;
+  profilePicUrlHD?: string | null;
+  followersCount?: number | null;
+  postsCount?: number | null;
+};
+
+// Fetch a public profile's header data (picture, name, counts) via Apify.
+// Returns null on any failure so callers can fall back to whatever they
+// already have cached.
+async function fetchProfileDetailsApify(username: string): Promise<ProfileDetails | null> {
+  if (!APIFY_TOKEN) return null;
+  try {
+    const url = [
+      `https://api.apify.com/v2/acts/${APIFY_ACTOR}/run-sync-get-dataset-items`,
+      `?token=${APIFY_TOKEN}`,
+      `&timeout=${APIFY_RUN_TIMEOUT_S}`,
+      `&memoryMbytes=256`,
+    ].join("");
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        directUrls: [`https://www.instagram.com/${encodeURIComponent(username)}/`],
+        resultsType: "details",
+        resultsLimit: 1,
+      }),
+      signal: AbortSignal.timeout(APIFY_FETCH_TIMEOUT_MS),
+    });
+
+    if (!res.ok) return null;
+
+    const items = (await res.json()) as ApifyProfile[];
+    const profile = Array.isArray(items) ? items[0] : undefined;
+    if (!profile?.username) return null;
+
+    return {
+      username: profile.username,
+      displayName: profile.fullName ?? null,
+      profilePicUrl: profile.profilePicUrlHD ?? profile.profilePicUrl ?? null,
+      followerCount: profile.followersCount ?? null,
+      postCount: profile.postsCount ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function refreshPostsIfNeeded(
   widgetId: string,
   acct: { accessToken: string; userId: string; username: string; updatedAt: Date }
@@ -474,7 +538,8 @@ async function refreshByScrapingIfNeeded(widgetId: string): Promise<void> {
   const sources = await db
     .select()
     .from(sourcesTable)
-    .where(eq(sourcesTable.widgetId, widgetId));
+    .where(eq(sourcesTable.widgetId, widgetId))
+    .orderBy(sourcesTable.position);
 
   const accountSources = sources.filter((s) => s.type === "account");
   if (accountSources.length === 0) return;
@@ -568,11 +633,33 @@ async function refreshByScrapingIfNeeded(widgetId: string): Promise<void> {
           .onConflictDoNothing();
       }
 
-      // Persist the display username so the widget header can show it.
-      if (firstUsername) {
+      // Persist the profile header data (picture, name, counts). The "posts"
+      // scrape doesn't include the profile picture, so fetch profile details
+      // for the primary account source. Fall back to the username from the
+      // posts (or the source value) if the details scrape fails.
+      const primaryUsername = accountSources[0]?.value ?? firstUsername;
+      if (primaryUsername) {
+        const details = await fetchProfileDetailsApify(primaryUsername);
+        // On a successful details fetch, replace all header fields. On failure,
+        // preserve the previously cached profile data (picture/name/counts) and
+        // only refresh the username + timestamp — never null-clobber good data
+        // just because one Apify run missed.
+        const set = details
+          ? {
+              username: details.username,
+              displayName: details.displayName,
+              profilePicUrl: details.profilePicUrl,
+              followerCount: details.followerCount,
+              postCount: details.postCount,
+              refreshedAt: new Date(),
+            }
+          : {
+              username: firstUsername ?? primaryUsername,
+              refreshedAt: new Date(),
+            };
         await db
           .update(instagramScrapeStateTable)
-          .set({ username: firstUsername, refreshedAt: new Date() })
+          .set(set)
           .where(eq(instagramScrapeStateTable.widgetId, widgetId));
       }
     } catch {
