@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Trash2, Plus, Hash, User, ExternalLink, ChevronUp, ChevronDown, GripVertical, ChevronDown as ChevronDownIcon } from "lucide-react";
 
-export function SourcesSection() {
+export function SourcesSection({ onSourceAdded }: { onSourceAdded?: (username: string) => void } = {}) {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
   const { data: widget } = useGetWidget(id!, { query: { enabled: !!id, queryKey: getGetWidgetQueryKey(id!) } });
@@ -32,16 +32,22 @@ export function SourcesSection() {
   const [sourceValue, setSourceValue] = useState("");
   const [adding, setAdding] = useState(false);
   const [showConnect, setShowConnect] = useState(false);
+  const [fetchingUsername, setFetchingUsername] = useState<string | null>(null);
 
   const handleAdd = () => {
     if (!sourceValue.trim()) return;
+    const cleanValue = sourceValue.trim().replace(/^[@#]/, "");
     addSource.mutate(
-      { id: id!, data: { type: sourceType, value: sourceValue.trim().replace(/^[@#]/, "") } },
+      { id: id!, data: { type: sourceType, value: cleanValue } },
       {
         onSuccess: () => {
           qc.invalidateQueries({ queryKey: getListSourcesQueryKey(id!) });
           setSourceValue("");
           setAdding(false);
+          if (sourceType === "account" && !account) {
+            setFetchingUsername(cleanValue);
+            onSourceAdded?.(cleanValue);
+          }
         },
       }
     );
@@ -133,6 +139,15 @@ export function SourcesSection() {
         <p className="text-xs text-muted-foreground mb-3">
           Add any public Instagram username — posts are fetched automatically, no login required.
         </p>
+
+        {fetchingUsername && (
+          <div className="mb-3 flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs text-blue-800">
+            <span className="mt-0.5 shrink-0 h-3 w-3 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+            <span>
+              Fetching posts from <span className="font-semibold">@{fetchingUsername}</span>. This takes 30–60 seconds on first load — the preview will refresh automatically.
+            </span>
+          </div>
+        )}
 
         {sources.length === 0 ? (
           <p className="text-sm text-muted-foreground mb-3">No sources yet. Add a username below to start pulling posts.</p>

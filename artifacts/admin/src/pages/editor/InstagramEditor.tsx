@@ -79,6 +79,18 @@ export function InstagramEditor({ widget }: { widget: Widget }) {
 
   const embedCode = `<script src="${window.location.origin}/api/widget.js" data-widget-id="${id}"></script>`;
 
+  // When a scrape-based account source is added, Apify runs in the background
+  // (~30-60s). Schedule three preview key bumps to auto-refresh the iframe once
+  // posts land — without requiring the user to manually reload.
+  const handleSourceAdded = useCallback(() => {
+    const timers = [
+      setTimeout(() => setPreviewKey((k) => k + 1), 30_000),
+      setTimeout(() => setPreviewKey((k) => k + 1), 60_000),
+      setTimeout(() => setPreviewKey((k) => k + 1), 90_000),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
   return (
     <EditorShell
       widgetName={widget.name}
@@ -93,7 +105,7 @@ export function InstagramEditor({ widget }: { widget: Widget }) {
       embedCode={embedCode}
       preview={<WidgetPreviewPanel widgetId={id} previewKey={previewKey} config={activeConfig} />}
     >
-      {activeTab === "sources" && <SourcesSection />}
+      {activeTab === "sources" && <SourcesSection onSourceAdded={handleSourceAdded} />}
       {activeTab === "layout" && <LayoutSection config={activeConfig} onChange={handleConfigChange} />}
       {activeTab === "post" && <PostSection config={activeConfig} onChange={handleConfigChange} />}
       {activeTab === "style" && <StyleSection config={activeConfig} onChange={handleConfigChange} />}

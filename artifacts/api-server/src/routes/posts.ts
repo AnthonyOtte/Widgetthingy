@@ -580,15 +580,13 @@ async function refreshByScrapingIfNeeded(widgetId: string): Promise<void> {
     }
   };
 
-  if (existingPost) {
-    // Has cached posts: fire-and-forget background refresh.
-    setImmediate(() => {
-      doRefresh().catch(() => {});
-    });
-  } else {
-    // No cache yet: block so the first visitor sees posts.
-    await doRefresh();
-  }
+  // Always fire-and-forget — never block the HTTP response on an Apify run.
+  // A blocking 50-90s call breaks the Vite proxy, the widget iframe fetch,
+  // and any upstream load balancer. Empty posts on first load is fine;
+  // the next request (after the run completes, ~30-60s) serves cached data.
+  setImmediate(() => {
+    doRefresh().catch(() => {});
+  });
 }
 
 export default router;
