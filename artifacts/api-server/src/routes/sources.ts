@@ -149,7 +149,17 @@ router.delete("/widgets/:id/sources/:sourceId", async (req, res) => {
   const userId = (req as AuthedRequest).userId;
   if (!(await assertOwned(req.params.id, userId, res))) return;
 
-  await db.delete(sourcesTable).where(eq(sourcesTable.id, req.params.sourceId));
+  // Constrain the delete to the owned widget as well as the source id, so a
+  // user who owns one widget cannot delete a source belonging to another
+  // widget by guessing its source id (cross-tenant IDOR).
+  await db
+    .delete(sourcesTable)
+    .where(
+      and(
+        eq(sourcesTable.id, req.params.sourceId),
+        eq(sourcesTable.widgetId, req.params.id),
+      ),
+    );
   res.status(204).send();
 });
 
