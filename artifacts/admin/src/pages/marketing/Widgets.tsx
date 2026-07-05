@@ -1,12 +1,12 @@
 import { MarketingLayout } from "@/components/MarketingLayout";
-import igIcon from "@assets/instagram_1783264271044.png";
-import googleIcon from "@assets/google_1783264251980.png";
-import ttIcon from "@assets/tiktok_1783264271045.png";
-import liIcon from "@assets/linkedin_1783264271045.png";
-import waIcon from "@assets/whatsapp_1783264271043.png";
-import fbIcon from "@assets/facebook_1783264271044.png";
-import pdfIcon from "@assets/pdf_1783264251980.png";
-import fileIcon from "@assets/file_1783264251979.png";
+import igIcon from "@assets/icons/instagram.webp";
+import googleIcon from "@assets/icons/google.webp";
+import ttIcon from "@assets/icons/tiktok.webp";
+import liIcon from "@assets/icons/linkedin.webp";
+import waIcon from "@assets/icons/whatsapp.webp";
+import fbIcon from "@assets/icons/facebook.webp";
+import pdfIcon from "@assets/icons/pdf.webp";
+import fileIcon from "@assets/icons/file.webp";
 
 export function Widgets() {
   return (

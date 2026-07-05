@@ -2,10 +2,10 @@ import { useLocation } from "wouter";
 import { useCreateWidget, getListWidgetsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import igIcon from "@assets/instagram_1783264271044.png";
-import googleIcon from "@assets/google_1783264251980.png";
-import ttIcon from "@assets/tiktok_1783264271045.png";
-import liIcon from "@assets/linkedin_1783264271045.png";
+import igIcon from "@assets/icons/instagram.webp";
+import googleIcon from "@assets/icons/google.webp";
+import ttIcon from "@assets/icons/tiktok.webp";
+import liIcon from "@assets/icons/linkedin.webp";
 
 type WidgetKind = "instagram" | "google_reviews" | "linkedin" | "tiktok";
 
