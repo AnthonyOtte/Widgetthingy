@@ -11,6 +11,7 @@
 - [Apify TikTok actor](apify-tiktok-actor.md) — apidojo/tiktok-scraper takes startUrls+maxItems; free plan returns `{noResults:true}` sentinel (check run LOG not dataset); use APIFY_TIKTOK_ACTOR override
 - [auth-kit integration quirks](auth-kit-integration.md) — table factories leak TTableName generic → use BaseUserAuthFields for row type + cast users to {id:AnyPgColumn}; needs bcrypt@6 direct dep; express4/5 cast
 - [lib/db composite build](lib-db-composite-build.md) — @workspace/db is a composite project ref; consumers read STALE dist/*.d.ts. After schema change rebuild: `pnpm exec tsc -b lib/db --force` (no "build" script exists)
+- [Admin design-system restyle](admin-design-system.md) — design.css is standalone classes; pages wrap in MarketingLayout/DashboardLayout/EditorShell frames; restyling EditorShell covers ALL widget types (shell decoupled from editor logic)
 - [APP_BASE_URL per-env](app-base-url-per-env.md) — never store APP_BASE_URL in "shared"; drives CORS/CSRF allowlist + magic-link origin. Shared dev value → prod "Cross-origin request blocked" + links point to dev domain
 - [Super-admin provisioning](super-admin-provisioning.md) — admin role granted only via magic-link verify (email-ownership proof), never register/password login; prod DB read-only so changes ship in code + re-publish
 - [Widget ownership model](widget-ownership.md) — widgets.user_id (nullable text, no drizzle FK ref); requireUser middleware gates management routes; ownership enforced via AND(id,userId) 404-only (never 403) to avoid enumeration

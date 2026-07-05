@@ -1,11 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { MarketingLayout } from "@/components/MarketingLayout";
 import { resetPassword, UserAuthError } from "@/lib/userAuth";
-import { KeyRound } from "lucide-react";
 
 export function ResetPassword() {
   const [, setLocation] = useLocation();
@@ -32,7 +28,7 @@ export function ResetPassword() {
     try {
       await resetPassword(token, password);
       // On success the server signs the user in, so head into the app.
-      setLocation("/");
+      setLocation("/dashboard");
     } catch (err) {
       setError(
         err instanceof UserAuthError ? err.message : "Unable to reset password. Please try again.",
@@ -44,78 +40,81 @@ export function ResetPassword() {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4 font-sans">
-        <Card className="w-full max-w-sm">
-          <CardHeader className="space-y-1 text-center">
-            <CardTitle className="text-2xl">Invalid link</CardTitle>
-            <CardDescription>
-              This password-reset link is missing or malformed. Please request a new one.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/forgot-password">
-              <Button className="w-full">Request a new link</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+      <MarketingLayout address="widgetthingy.com/reset">
+        <section className="page-hero">
+          <div className="eyebrow">Account help</div>
+          <h1>This reset link is invalid.</h1>
+          <p>The password-reset link is missing or malformed. Please request a new one.</p>
+        </section>
+        <section className="section">
+          <div className="marketing-card auth-card">
+            <h3>Invalid link</h3>
+            <p>Request a fresh reset link to continue.</p>
+            <div className="auth-form">
+              <Link href="/forgot-password" className="primary-cta block">
+                Request a new link →
+              </Link>
+            </div>
+          </div>
+        </section>
+      </MarketingLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 font-sans">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="space-y-1 text-center">
-          <div className="mx-auto h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-2">
-            <KeyRound className="h-6 w-6 text-primary" />
-          </div>
-          <CardTitle className="text-2xl">Choose a new password</CardTitle>
-          <CardDescription>Enter a new password for your account.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <form onSubmit={submit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="new-password">New password</Label>
-              <Input
+    <MarketingLayout address="widgetthingy.com/reset">
+      <section className="page-hero">
+        <div className="eyebrow">Account help</div>
+        <h1>Choose a new password.</h1>
+        <p>Enter a new password for your account.</p>
+      </section>
+      <section className="section">
+        <div className="marketing-card auth-card">
+          <h3>New password</h3>
+          <p>Pick something at least 8 characters long.</p>
+          <form className="auth-form" onSubmit={submit}>
+            <div className="auth-field">
+              <label htmlFor="new-password">New password</label>
+              <input
                 id="new-password"
+                className="auth-input"
                 type="password"
                 value={password}
                 autoFocus
                 autoComplete="new-password"
+                placeholder="At least 8 characters"
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="At least 8 characters"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirm-password">Confirm password</Label>
-              <Input
+            <div className="auth-field">
+              <label htmlFor="confirm-password">Confirm password</label>
+              <input
                 id="confirm-password"
+                className="auth-input"
                 type="password"
                 value={confirm}
                 autoComplete="new-password"
+                placeholder="Re-enter your new password"
                 onChange={(e) => {
                   setConfirm(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="Re-enter your new password"
               />
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={!password || !confirm || pending}>
-              {pending ? "Saving..." : "Set new password"}
-            </Button>
+            {error && <p className="auth-error">{error}</p>}
+            <button className="primary-cta block" type="submit" disabled={!password || !confirm || pending}>
+              {pending ? "Saving..." : "Set new password →"}
+            </button>
           </form>
 
-          <p className="text-center text-sm text-muted-foreground">
-            <Link href="/login" className="text-primary hover:underline font-medium">
-              Back to sign in
-            </Link>
+          <p className="auth-alt">
+            <Link href="/login">Back to sign in</Link>
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </section>
+    </MarketingLayout>
   );
 }

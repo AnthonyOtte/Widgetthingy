@@ -1,11 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { MarketingLayout } from "@/components/MarketingLayout";
 import { registerUser, UserAuthError } from "@/lib/userAuth";
-import { UserPlus } from "lucide-react";
 
 export function UserRegister() {
   const [, setLocation] = useLocation();
@@ -21,7 +17,7 @@ export function UserRegister() {
     setPending(true);
     try {
       await registerUser(email, password);
-      setLocation("/");
+      setLocation("/dashboard");
     } catch (err) {
       setError(
         err instanceof UserAuthError ? err.message : "Unable to create account. Please try again.",
@@ -32,60 +28,59 @@ export function UserRegister() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 font-sans">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="space-y-1 text-center">
-          <div className="mx-auto h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-2">
-            <UserPlus className="h-6 w-6 text-primary" />
-          </div>
-          <CardTitle className="text-2xl">Create account</CardTitle>
-          <CardDescription>Sign up to manage your widgets.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <form onSubmit={submit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="register-email">Email</Label>
-              <Input
+    <MarketingLayout address="widgetthingy.com/signup">
+      <section className="page-hero">
+        <div className="eyebrow">Get started</div>
+        <h1>Create your WidgetThingy account.</h1>
+        <p>Sign up to build, style and publish widgets from one dashboard.</p>
+      </section>
+      <section className="section">
+        <div className="marketing-card auth-card">
+          <h3>Create account</h3>
+          <p>Start free — no credit card required.</p>
+          <form className="auth-form" onSubmit={submit}>
+            <div className="auth-field">
+              <label htmlFor="register-email">Email</label>
+              <input
                 id="register-email"
+                className="auth-input"
                 type="email"
                 value={email}
                 autoFocus
                 autoComplete="email"
+                placeholder="you@example.com"
                 onChange={(e) => {
                   setEmail(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="you@example.com"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="register-password">Password</Label>
-              <Input
+            <div className="auth-field">
+              <label htmlFor="register-password">Password</label>
+              <input
                 id="register-password"
+                className="auth-input"
                 type="password"
                 value={password}
                 autoComplete="new-password"
+                placeholder="At least 8 characters"
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="At least 8 characters"
               />
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={!email || !password || pending}>
-              {pending ? "Creating account..." : "Create account"}
-            </Button>
+            {error && <p className="auth-error">{error}</p>}
+            <button className="primary-cta block" type="submit" disabled={!email || !password || pending}>
+              {pending ? "Creating account..." : "Create account →"}
+            </button>
           </form>
 
-          <p className="text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link href="/login" className="text-primary hover:underline font-medium">
-              Sign in
-            </Link>
+          <p className="auth-alt">
+            Already have an account? <Link href="/login">Sign in</Link>
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </section>
+    </MarketingLayout>
   );
 }

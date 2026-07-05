@@ -26,7 +26,7 @@ export function WidgetEditor() {
       <div className="h-screen flex flex-col items-center justify-center gap-4 bg-background text-center px-6">
         <p className="text-sm text-muted-foreground">This widget could not be found.</p>
         <Button variant="outline" asChild>
-          <Link href="/"><ArrowLeft className="mr-2 h-4 w-4" /> Back to widgets</Link>
+          <Link href="/dashboard"><ArrowLeft className="mr-2 h-4 w-4" /> Back to widgets</Link>
         </Button>
       </div>
     );

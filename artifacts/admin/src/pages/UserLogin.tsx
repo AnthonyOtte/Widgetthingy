@@ -1,11 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { MarketingLayout } from "@/components/MarketingLayout";
 import { loginUser, requestLoginLink, UserAuthError } from "@/lib/userAuth";
-import { LogIn, Mail } from "lucide-react";
 
 type Mode = "password" | "magic";
 
@@ -25,7 +21,7 @@ export function UserLogin() {
     setPending(true);
     try {
       await loginUser(email, password);
-      setLocation("/");
+      setLocation("/dashboard");
     } catch (err) {
       setError(err instanceof UserAuthError ? err.message : "Unable to sign in. Please try again.");
     } finally {
@@ -50,97 +46,92 @@ export function UserLogin() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 font-sans">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="space-y-1 text-center">
-          <div className="mx-auto h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-2">
-            {mode === "password" ? (
-              <LogIn className="h-6 w-6 text-primary" />
-            ) : (
-              <Mail className="h-6 w-6 text-primary" />
-            )}
-          </div>
-          <CardTitle className="text-2xl">Sign in</CardTitle>
-          <CardDescription>
+    <MarketingLayout address="widgetthingy.com/signin">
+      <section className="page-hero">
+        <div className="eyebrow">Welcome back</div>
+        <h1>Sign in to manage your widgets.</h1>
+        <p>Access your dashboard, update settings and publish changes.</p>
+      </section>
+      <section className="section">
+        <div className="marketing-card auth-card">
+          <h3>{mode === "password" ? "Sign in" : "Email me a link"}</h3>
+          <p>
             {mode === "password"
               ? "Sign in with your email and password."
               : "We'll email you a one-time sign-in link."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </p>
+
           {mode === "password" ? (
-            <form onSubmit={submitPassword} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="login-email">Email</Label>
-                <Input
+            <form className="auth-form" onSubmit={submitPassword}>
+              <div className="auth-field">
+                <label htmlFor="login-email">Email</label>
+                <input
                   id="login-email"
+                  className="auth-input"
                   type="email"
                   value={email}
                   autoFocus
                   autoComplete="email"
+                  placeholder="you@example.com"
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (error) setError(null);
                   }}
-                  placeholder="you@example.com"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="login-password">Password</Label>
-                <Input
+              <div className="auth-field">
+                <label htmlFor="login-password">Password</label>
+                <input
                   id="login-password"
+                  className="auth-input"
                   type="password"
                   value={password}
                   autoComplete="current-password"
+                  placeholder="••••••••"
                   onChange={(e) => {
                     setPassword(e.target.value);
                     if (error) setError(null);
                   }}
-                  placeholder="••••••••"
                 />
               </div>
-              {error && <p className="text-sm text-destructive">{error}</p>}
-              <Button type="submit" className="w-full" disabled={!email || !password || pending}>
-                {pending ? "Signing in..." : "Sign in"}
-              </Button>
-              <div className="text-center">
-                <Link
-                  href="/forgot-password"
-                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Forgot password?
-                </Link>
-              </div>
+              {error && <p className="auth-error">{error}</p>}
+              <button className="primary-cta block" type="submit" disabled={!email || !password || pending}>
+                {pending ? "Signing in..." : "Continue →"}
+              </button>
+              <Link href="/forgot-password" className="auth-forgot">
+                Forgot password?
+              </Link>
             </form>
           ) : (
-            <form onSubmit={submitMagic} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="magic-email">Email</Label>
-                <Input
+            <form className="auth-form" onSubmit={submitMagic}>
+              <div className="auth-field">
+                <label htmlFor="magic-email">Email</label>
+                <input
                   id="magic-email"
+                  className="auth-input"
                   type="email"
                   value={email}
                   autoFocus
                   autoComplete="email"
+                  placeholder="you@example.com"
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (error) setError(null);
                     if (notice) setNotice(null);
                   }}
-                  placeholder="you@example.com"
                 />
               </div>
-              {error && <p className="text-sm text-destructive">{error}</p>}
-              {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
-              <Button type="submit" className="w-full" disabled={!email || pending}>
-                {pending ? "Sending..." : "Email me a sign-in link"}
-              </Button>
+              {error && <p className="auth-error">{error}</p>}
+              {notice && <p className="auth-notice">{notice}</p>}
+              <button className="primary-cta block" type="submit" disabled={!email || pending}>
+                {pending ? "Sending..." : "Email me a sign-in link →"}
+              </button>
             </form>
           )}
 
           <button
             type="button"
-            className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="auth-linkbtn"
             onClick={() => {
               setMode(mode === "password" ? "magic" : "password");
               setError(null);
@@ -150,14 +141,11 @@ export function UserLogin() {
             {mode === "password" ? "Sign in with a magic link instead" : "Sign in with a password instead"}
           </button>
 
-          <p className="text-center text-sm text-muted-foreground">
-            Don't have an account?{" "}
-            <Link href="/register" className="text-primary hover:underline font-medium">
-              Create one
-            </Link>
+          <p className="auth-alt">
+            Don't have an account? <Link href="/register">Create one</Link>
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </section>
+    </MarketingLayout>
   );
 }
