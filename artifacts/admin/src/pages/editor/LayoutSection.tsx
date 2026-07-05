@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Trash2, Plus, LayoutGrid, SlidersHorizontal } from "lucide-react";
+import { PanelSection, PanelNavRow } from "@/components/ui/panel";
 
 interface LayoutSectionProps {
   config: any;
@@ -181,7 +182,7 @@ export function LayoutSection({ config, onChange }: LayoutSectionProps) {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Layout Type</h3>
+        <p className="text-xs font-semibold uppercase tracking-widest text-foreground mb-2 px-0.5">Layout Type</p>
         <div className="grid grid-cols-2 gap-3">
           {([
             { value: "grid", label: "Grid", icon: LayoutGrid, desc: "Posts arranged in rows and columns" },
@@ -204,16 +205,25 @@ export function LayoutSection({ config, onChange }: LayoutSectionProps) {
         </div>
       </div>
 
-      <Separator />
-
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Configure</h3>
-        <SubPageLink label="Columns & Rows" description={`${layout.columnsMode === "manual" ? layout.columns + " cols" : "Auto"} • ${layout.rows ?? 2} rows`} onClick={() => setSubPage("columns")} />
+      <PanelSection title="Configure">
+        <PanelNavRow
+          label="Columns & Rows"
+          value={`${layout.columnsMode === "manual" ? layout.columns + " cols" : "Auto"} · ${layout.rows ?? 2} rows`}
+          onClick={() => setSubPage("columns")}
+        />
         {layout.type === "slider" && (
-          <SubPageLink label="Slider Settings" description={`${layout.sliderSettings?.autoplay ? "Autoplay" : "Manual"} • ${layout.sliderSettings?.loop !== false ? "Loop" : "No loop"}`} onClick={() => setSubPage("slider")} />
+          <PanelNavRow
+            label="Slider Settings"
+            value={`${layout.sliderSettings?.autoplay ? "Autoplay" : "Manual"} · ${layout.sliderSettings?.loop !== false ? "Loop" : "No loop"}`}
+            onClick={() => setSubPage("slider")}
+          />
         )}
-        <SubPageLink label="Feed Title" description={layout.feedTitle ? `"${layout.feedTitle}"` : "None"} onClick={() => setSubPage("title")} />
-      </div>
+        <PanelNavRow
+          label="Feed Title"
+          value={layout.feedTitle ? `"${layout.feedTitle}"` : "None"}
+          onClick={() => setSubPage("title")}
+        />
+      </PanelSection>
     </div>
   );
 }
@@ -227,18 +237,6 @@ function SubPageWrapper({ title, onBack, children }: { title: string; onBack: ()
       <h3 className="text-base font-semibold">{title}</h3>
       {children}
     </div>
-  );
-}
-
-function SubPageLink({ label, description, onClick }: { label: string; description: string; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:border-primary/50 hover:bg-primary/5 transition-all text-left"
-    >
-      <span className="text-sm font-medium">{label}</span>
-      <span className="text-xs text-muted-foreground ml-2 flex items-center gap-1">{description} <span className="text-base leading-none">›</span></span>
-    </button>
   );
 }
 

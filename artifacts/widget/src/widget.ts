@@ -431,7 +431,7 @@
   // 11 named color presets (+ "Custom" via per-element overrides) mirroring the
   // schemes offered in the admin. Each is a base palette; muted/border are derived.
   const IG_SCHEMES: Record<string, Omit<IgPalette, "muted" | "border">> = {
-    Default:      { bg: "#ffffff", text: "#262626", link: "#3d5af1", btnBg: "#3d5af1", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#262626" },
+    Default:      { bg: "transparent", text: "#262626", link: "#3d5af1", btnBg: "#3d5af1", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#262626" },
     Sky:          { bg: "#eef6ff", text: "#0b3a66", link: "#1d9bf0", btnBg: "#1d9bf0", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#0b3a66" },
     Dark:         { bg: "#1c1c1e", text: "#f2f2f7", link: "#5e9bff", btnBg: "#5e9bff", btnText: "#0b0b0c", popupBg: "#1c1c1e", popupText: "#f2f2f7" },
     Emerald:      { bg: "#effdf4", text: "#064e3b", link: "#10b981", btnBg: "#10b981", btnText: "#ffffff", popupBg: "#ffffff", popupText: "#064e3b" },
@@ -462,7 +462,7 @@
       const lm = style.loadMoreButton ?? {};
       const pp = style.popup ?? {};
       base = {
-        bg: ps.bgColor ?? "#ffffff",
+        bg: ps.bgColor ?? "transparent",
         text: ps.textColor ?? "#262626",
         link: ps.linksColor ?? "#3d5af1",
         btnBg: lm.bgColor ?? ps.linksColor ?? "#3d5af1",

@@ -3,10 +3,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Check, AlertCircle } from "lucide-react";
+import { PanelSection, PanelNavRow } from "@/components/ui/panel";
 
 interface SettingsSectionProps {
   config: any;
@@ -30,7 +30,6 @@ function validateJs(js: string): { ok: boolean; message: string } {
   const text = js.trim();
   if (!text) return { ok: true, message: "No custom JavaScript to validate." };
   try {
-    // Parse-only: checks syntax without executing the code.
     new Function(text);
     return { ok: true, message: "JavaScript syntax is valid." };
   } catch (err) {
@@ -41,13 +40,37 @@ function validateJs(js: string): { ok: boolean; message: string } {
 export function SettingsSection({ config, onChange, widgetId }: SettingsSectionProps) {
   const settings = config?.settings ?? {};
   const filters = config?.filters ?? {};
-  const [subPage, setSubPage] = useState<"main" | "filters" | "sorting" | "js">("main");
+  const [subPage, setSubPage] = useState<"main" | "filters" | "sorting" | "js" | "language">("main");
   const [jsValidation, setJsValidation] = useState<{ ok: boolean; message: string } | null>(null);
   const [showKeyword, setShowKeyword] = useState<"show" | "hide">("show");
   const [keyword, setKeyword] = useState("");
 
   const set = (path: string, value: any) => onChange(`settings.${path}`, value);
   const setFilter = (key: string, value: any) => onChange(`filters.${key}`, value);
+
+  if (subPage === "language") {
+    return (
+      <SubPageWrapper title="Language" onBack={() => setSubPage("main")}>
+        <div className="rounded-lg border border-border overflow-hidden">
+          {LANGUAGES.map((l) => (
+            <button
+              key={l.value}
+              type="button"
+              onClick={() => { set("language", l.value); setSubPage("main"); }}
+              className={`w-full flex items-center justify-between px-4 py-3.5 border-b border-border last:border-b-0 hover:bg-muted/50 transition-colors text-left ${
+                (settings.language ?? "en") === l.value ? "bg-primary/5" : "bg-card"
+              }`}
+            >
+              <span className="text-sm text-foreground">{l.label}</span>
+              {(settings.language ?? "en") === l.value && (
+                <span className="text-primary text-sm font-medium">✓</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </SubPageWrapper>
+    );
+  }
 
   if (subPage === "filters") {
     const showTerms = filters.showTerms ?? [];
@@ -198,36 +221,38 @@ export function SettingsSection({ config, onChange, widgetId }: SettingsSectionP
     );
   }
 
+  const keywordCount = (filters.showTerms ?? []).length + (filters.hideTerms ?? []).length;
+  const currentLang = LANGUAGES.find((l) => l.value === (settings.language ?? "en"))?.label ?? "English";
+
   return (
     <div className="space-y-5">
-      <div>
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Language</h3>
-        <Select value={settings.language ?? "en"} onValueChange={(v) => set("language", v)}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {LANGUAGES.map((l) => (
-              <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <PanelSection title="Language">
+        <PanelNavRow
+          label={currentLang}
+          onClick={() => setSubPage("language")}
+        />
+      </PanelSection>
 
-      <Separator />
+      <PanelSection title="Content">
+        <PanelNavRow
+          label="Content Filters"
+          value={`${keywordCount} keyword${keywordCount !== 1 ? "s" : ""}`}
+          onClick={() => setSubPage("filters")}
+        />
+        <PanelNavRow
+          label="Content Sorting"
+          value={config?.sorting === "source_position" ? "Source Position" : "Publication Date"}
+          onClick={() => setSubPage("sorting")}
+        />
+      </PanelSection>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Content</h3>
-        <SubPageLink label="Content Filters" description={`${(filters.showTerms ?? []).length + (filters.hideTerms ?? []).length} keyword${(filters.showTerms ?? []).length + (filters.hideTerms ?? []).length !== 1 ? "s" : ""}`} onClick={() => setSubPage("filters")} />
-        <SubPageLink label="Post Sorting" description={config?.sorting === "source_position" ? "Source Position" : "Publication Date"} onClick={() => setSubPage("sorting")} />
-      </div>
-
-      <Separator />
-
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Advanced</h3>
-        <SubPageLink label="Custom JavaScript" description={settings.customJs ? "Custom code active" : "None"} onClick={() => setSubPage("js")} />
-      </div>
+      <PanelSection title="Advanced">
+        <PanelNavRow
+          label="Custom JavaScript"
+          value={settings.customJs ? "Active" : "None"}
+          onClick={() => setSubPage("js")}
+        />
+      </PanelSection>
     </div>
   );
 }
@@ -241,17 +266,5 @@ function SubPageWrapper({ title, onBack, children }: { title: string; onBack: ()
       <h3 className="text-base font-semibold">{title}</h3>
       {children}
     </div>
-  );
-}
-
-function SubPageLink({ label, description, onClick }: { label: string; description: string; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:border-primary/50 hover:bg-primary/5 transition-all text-left"
-    >
-      <span className="text-sm font-medium">{label}</span>
-      <span className="text-xs text-muted-foreground flex items-center gap-1">{description} <span className="text-base leading-none">›</span></span>
-    </button>
   );
 }

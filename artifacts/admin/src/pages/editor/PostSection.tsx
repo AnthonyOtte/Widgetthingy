@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PanelSection, PanelNavRow, PanelControlRow } from "@/components/ui/panel";
 
 interface PostSectionProps {
   config: any;
@@ -96,9 +96,8 @@ export function PostSection({ config, onChange }: PostSectionProps) {
 
   return (
     <div className="space-y-5">
-      {/* Post Style Carousel */}
       <div>
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Post Style</h3>
+        <p className="text-xs font-semibold uppercase tracking-widest text-foreground mb-2 px-0.5">Post Style</p>
         <div className="relative border border-border rounded-lg overflow-hidden bg-card">
           <div className="aspect-video bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center">
             <div className="text-center">
@@ -138,84 +137,73 @@ export function PostSection({ config, onChange }: PostSectionProps) {
         </div>
       </div>
 
-      {/* Aspect Ratio */}
-      <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium">Aspect Ratio</Label>
-        <Select value={post.aspectRatio ?? "1:1"} onValueChange={(v) => set("aspectRatio", v)}>
-          <SelectTrigger className="w-[160px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="1:1">1:1 Classic</SelectItem>
-            <SelectItem value="4:5">4:5 Portrait</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <PanelSection title="Appearance">
+        <PanelControlRow label="Aspect Ratio">
+          <Select value={post.aspectRatio ?? "1:1"} onValueChange={(v) => set("aspectRatio", v)}>
+            <SelectTrigger className="w-[140px] h-8">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1:1">1:1 Classic</SelectItem>
+              <SelectItem value="4:5">4:5 Portrait</SelectItem>
+            </SelectContent>
+          </Select>
+        </PanelControlRow>
+      </PanelSection>
 
-      <Separator />
+      <PanelSection title="Post Elements">
+        {([
+          ["user", "Account Info"],
+          ["date", "Date"],
+          ["instagramLink", "Instagram Link"],
+          ["likesCount", "Likes Count"],
+          ["commentsCount", "Comments Count"],
+          ["share", "Share Button"],
+          ["text", "Caption Text"],
+        ] as [string, string][]).map(([key, label]) => (
+          <PanelControlRow key={key} label={label} inputId={`el-${key}`}>
+            <Switch
+              id={`el-${key}`}
+              checked={!!(post?.elements?.[key] !== false)}
+              onCheckedChange={(v) => setEl(key, v)}
+            />
+          </PanelControlRow>
+        ))}
+        <PanelControlRow label="Follow Button" inputId="el-follow">
+          <Switch
+            id="el-follow"
+            checked={config?.header?.showFollowButton !== false}
+            onCheckedChange={(v) => onChange("header.showFollowButton", v)}
+          />
+        </PanelControlRow>
+      </PanelSection>
 
-      {/* Post Elements */}
-      <div>
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Post Elements</h3>
-        <div className="space-y-3">
-          {([
-            ["user", "Account Info"],
-            ["date", "Date"],
-            ["instagramLink", "Instagram Link"],
-            ["likesCount", "Likes Count"],
-            ["commentsCount", "Comments Count"],
-            ["share", "Share Button"],
-            ["text", "Caption Text"],
-          ] as [string, string][]).map(([key, label]) => (
-            <div key={key} className="flex items-center justify-between">
-              <Label className="text-sm cursor-pointer" htmlFor={`el-${key}`}>{label}</Label>
-              <Switch
-                id={`el-${key}`}
-                checked={!!(post?.elements?.[key] !== false)}
-                onCheckedChange={(v) => setEl(key, v)}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* Follow Button (header) */}
-      <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium">Follow Button</Label>
-        <Switch
-          checked={config?.header?.showFollowButton !== false}
-          onCheckedChange={(v) => onChange("header.showFollowButton", v)}
-        />
-      </div>
-
-      <Separator />
-
-      {/* Click Action */}
-      <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium">On Post Click</Label>
-        <Select value={post.clickAction ?? "popup"} onValueChange={(v) => set("clickAction", v)}>
-          <SelectTrigger className="w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="popup">Open Popup</SelectItem>
-            <SelectItem value="instagram">Open on Instagram</SelectItem>
-            <SelectItem value="none">Do Nothing</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <Separator />
-
-      {/* Sub-pages */}
-      <div className="space-y-2">
+      <PanelSection title="Interaction">
+        <PanelControlRow label="On Post Click">
+          <Select value={post.clickAction ?? "popup"} onValueChange={(v) => set("clickAction", v)}>
+            <SelectTrigger className="w-[160px] h-8">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="popup">Open Popup</SelectItem>
+              <SelectItem value="instagram">Open on Instagram</SelectItem>
+              <SelectItem value="none">Do Nothing</SelectItem>
+            </SelectContent>
+          </Select>
+        </PanelControlRow>
         {post.clickAction === "popup" && (
-          <SubPageLink label="Popup Settings" description="Manage popup elements" onClick={() => setSubPage("popup")} />
+          <PanelNavRow
+            label="Popup Settings"
+            value="Manage popup elements"
+            onClick={() => setSubPage("popup")}
+          />
         )}
-        <SubPageLink label="Call to Action" description={post.callToAction?.enabled ? `"${post.callToAction?.label}"` : "Disabled"} onClick={() => setSubPage("cta")} />
-      </div>
+        <PanelNavRow
+          label="Call to Action"
+          value={post.callToAction?.enabled ? `"${post.callToAction?.label}"` : "Disabled"}
+          onClick={() => setSubPage("cta")}
+        />
+      </PanelSection>
     </div>
   );
 }
@@ -229,17 +217,5 @@ function SubPageWrapper({ title, onBack, children }: { title: string; onBack: ()
       <h3 className="text-base font-semibold">{title}</h3>
       {children}
     </div>
-  );
-}
-
-function SubPageLink({ label, description, onClick }: { label: string; description: string; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:border-primary/50 hover:bg-primary/5 transition-all text-left"
-    >
-      <span className="text-sm font-medium">{label}</span>
-      <span className="text-xs text-muted-foreground flex items-center gap-1">{description} <span className="text-base leading-none">›</span></span>
-    </button>
   );
 }

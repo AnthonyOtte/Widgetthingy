@@ -2,10 +2,10 @@ import { useState, useEffect } from "react";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Check, AlertCircle } from "lucide-react";
+import { PanelSection, PanelNavRow } from "@/components/ui/panel";
 
 interface StyleSectionProps {
   config: any;
@@ -246,43 +246,43 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
 
   return (
     <div className="space-y-5">
-      {/* Color Scheme */}
-      <div>
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Color Scheme</h3>
-        <Select value={style.colorScheme ?? "Default"} onValueChange={(v) => set("colorScheme", v)}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {COLOR_SCHEMES.map((scheme) => (
-              <SelectItem key={scheme} value={scheme}>{scheme}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <PanelSection title="Color Scheme">
+        <div className="px-4 py-3">
+          <Select value={style.colorScheme ?? "Default"} onValueChange={(v) => set("colorScheme", v)}>
+            <SelectTrigger className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {COLOR_SCHEMES.map((scheme) => (
+                <SelectItem key={scheme} value={scheme}>{scheme}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </PanelSection>
 
-      <Separator />
-
-      {/* Display */}
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Display</h3>
-        <SubPageLink
+      <PanelSection title="Display">
+        <PanelNavRow
           label="Profile Info"
-          description={config?.header?.show === false ? "Header hidden" : "Name, username, stats"}
+          value={config?.header?.show === false ? "Header hidden" : "Name, username, stats"}
           onClick={() => setSubPage("profileInfo")}
         />
-      </div>
+      </PanelSection>
 
-      <Separator />
-
-      {/* Sub-pages */}
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wider">Fine-tune Colors</h3>
-        <SubPageLink label="Post Style" description="Background, text, links" onClick={() => setSubPage("postStyle")} />
-        <SubPageLink label="Load More Button" description={style.loadMoreButton?.enabled === false ? "Hidden" : "Button background and text"} onClick={() => setSubPage("loadMore")} />
-        <SubPageLink label="Popup" description="Popup background and text" onClick={() => setSubPage("popup")} />
-        <SubPageLink label="Custom CSS" description={style.customCss ? "Custom styles applied" : "None"} onClick={() => setSubPage("css")} />
-      </div>
+      <PanelSection title="Fine-tune Colors">
+        <PanelNavRow label="Post Style" value="Background, text, links" onClick={() => setSubPage("postStyle")} />
+        <PanelNavRow
+          label="Load More Button"
+          value={style.loadMoreButton?.enabled === false ? "Hidden" : "Button background and text"}
+          onClick={() => setSubPage("loadMore")}
+        />
+        <PanelNavRow label="Popup" value="Popup background and text" onClick={() => setSubPage("popup")} />
+        <PanelNavRow
+          label="Custom CSS"
+          value={style.customCss ? "Custom styles applied" : "None"}
+          onClick={() => setSubPage("css")}
+        />
+      </PanelSection>
     </div>
   );
 }
@@ -296,17 +296,5 @@ function SubPageWrapper({ title, onBack, children }: { title: string; onBack: ()
       <h3 className="text-base font-semibold">{title}</h3>
       {children}
     </div>
-  );
-}
-
-function SubPageLink({ label, description, onClick }: { label: string; description: string; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:border-primary/50 hover:bg-primary/5 transition-all text-left"
-    >
-      <span className="text-sm font-medium">{label}</span>
-      <span className="text-xs text-muted-foreground flex items-center gap-1">{description} <span className="text-base leading-none">›</span></span>
-    </button>
   );
 }
