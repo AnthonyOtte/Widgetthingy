@@ -129,11 +129,14 @@ function publicUser(u: { id: string; email: string; role: "admin" | "user" }) {
 
 // Emails eligible for the elevated "admin" (super-admin) role. Promotion is
 // applied ONLY after proven email ownership (the magic-link verify flow),
-// never at registration/password login. Override via SUPER_ADMIN_EMAILS
-// (comma-separated); defaults to the platform owner. Bootstrap: the owner
-// registers (as "user"), then signs in via a magic link to become admin.
+// never at registration/password login. Configured exclusively via the
+// SUPER_ADMIN_EMAILS env var (comma-separated). When unset, NO account is ever
+// auto-promoted — there is deliberately no hardcoded privileged email fallback,
+// so a missing/misconfigured env can never create an implicit admin allowlist.
+// Bootstrap: set SUPER_ADMIN_EMAILS, register (as "user"), then sign in via a
+// magic link to become admin.
 const SUPER_ADMIN_EMAILS = new Set(
-  (process.env.SUPER_ADMIN_EMAILS ?? "anthony@fgx.co.za")
+  (process.env.SUPER_ADMIN_EMAILS ?? "")
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean),
