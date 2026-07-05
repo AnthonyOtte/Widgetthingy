@@ -35,7 +35,13 @@ externalPort = 3000
 [userenv]
 
 [userenv.shared]
+
+[userenv.development]
 APP_BASE_URL = "https://df8e4efc-1cc7-4a4e-9f4f-5c7bd42cf4f6-00-ujlumctv2c6o.kirk.replit.dev"
+
+[userenv.production]
+APP_BASE_URL = "https://widgetthingy.com"
+ADMIN_ALLOWED_ORIGINS = "https://www.widgetthingy.com,https://widgetthingy.replit.app"
 
 [nix]
 channel = "stable-25_05"
