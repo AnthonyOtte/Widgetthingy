@@ -1,6 +1,7 @@
 - [Widget system architecture](widget-system.md) — single Meta App OAuth, three components: API server (8080), admin React app, IIFE widget bundle
 - [OpenAPI codegen naming rules](openapi-codegen.md) — entity-shaped *Input body names; an op with BOTH path+query params double-exports `XxxParams` (TS2308) — drop the path param
 - [Facebook OG scraping 403](facebook-og-scraping.md) — FB debugger 403+empty-body = Replit edge blocks FB's external IP at origin; fix is keep apex PROXIED through Cloudflare (DNS-only is harmful); workspace origin-curl is misleading (trusted internal IP)
+- [Cloudflare strips session cookie](cloudflare-cookie-stripping.md) — a "Remove GAESA cookie" Transform Rule with expr=true deletes ALL Set-Cookie on the proxied apex → login works on .replit.app but "just refreshes" on the custom domain; fix = exclude /api/auth/* from the rule
 - [Feed cache refresh](feed-cache-refresh.md) — feeds stale-refresh upstream data on public reads; replace caches atomically (transaction) or via onConflict, never bare delete+loop-insert
 - [Widget platform security & CORS](widget-security.md) — admin session-cookie auth + per-path CORS + Origin CSRF guard; Replit proxy rewrites SameSite & needs Secure cookies
 - [Widget display-config extensibility](widget-config-extensibility.md) — config is JSONB passthrough + admin editors are `config: any`; new display fields need NO codegen/migration, just 3 touchpoints (default + admin control + widget fallback)
