@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,7 +41,34 @@ function validateCss(css: string): { ok: boolean; message: string } {
   return { ok: true, message: "CSS looks valid." };
 }
 
+function normalizeHex(raw: string): string | null {
+  const s = raw.trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{6}$/.test(s)) return "#" + s.toLowerCase();
+  if (/^[0-9a-fA-F]{3}$/.test(s)) {
+    const [a, b, c] = s;
+    return "#" + (a + a + b + b + c + c).toLowerCase();
+  }
+  return null;
+}
+
 function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [draft, setDraft] = useState(value || "#000000");
+
+  useEffect(() => {
+    setDraft(value || "#000000");
+  }, [value]);
+
+  function handleHexInput(raw: string) {
+    setDraft(raw);
+    const normalized = normalizeHex(raw);
+    if (normalized) onChange(normalized);
+  }
+
+  function handleBlur() {
+    const normalized = normalizeHex(draft);
+    if (!normalized) setDraft(value || "#000000");
+  }
+
   return (
     <div>
       <div className="grid grid-cols-8 gap-1.5 mb-2">
@@ -60,11 +87,19 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
       <div className="flex items-center gap-2 mt-2">
         <input
           type="color"
-          value={value || "#000000"}
+          value={normalizeHex(draft) ?? (value || "#000000")}
           onChange={(e) => onChange(e.target.value)}
           className="w-8 h-8 rounded cursor-pointer border border-border"
         />
-        <span className="text-xs text-muted-foreground font-mono">{value || "#000000"}</span>
+        <input
+          type="text"
+          value={draft}
+          onChange={(e) => handleHexInput(e.target.value)}
+          onBlur={handleBlur}
+          placeholder="#000000"
+          spellCheck={false}
+          className="w-24 h-8 rounded-md border border-border bg-background px-2 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+        />
       </div>
     </div>
   );
