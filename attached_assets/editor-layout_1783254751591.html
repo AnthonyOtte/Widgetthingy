@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Editor · Layout — WidgetThingy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+<div class="site-layout">
+<aside class="site-side">
+  <div class="sb-brand"><span class="logo">W</span><div><div class="name">WidgetThingy</div><div class="kind">Redesign concepts</div></div></div>
+  <div class="sb-sec">Overview</div>
+  <a class="sb-link" href="index.html"><span class="num">01</span>Design directions</a>
+  <div class="sb-sec">Marketing</div>
+  <a class="sb-link" href="landing.html"><span class="num">02</span>Landing page</a>
+  <a class="sb-link" href="signin.html"><span class="num">03</span>Sign in</a>
+  <div class="sb-sec">App</div>
+  <a class="sb-link" href="dashboard.html"><span class="num">04</span>Dashboard</a>
+  <a class="sb-link" href="create-widget.html"><span class="num">05</span>Create widget modal</a>
+  <div class="sb-sec">Widget editor</div>
+  <a class="sb-link" href="editor-sources.html"><span class="num">06</span>Sources</a>
+  <a class="sb-link active" href="editor-layout.html"><span class="num">07</span>Layout</a>
+  <a class="sb-link" href="editor-post.html"><span class="num">08</span>Post</a>
+  <a class="sb-link" href="editor-style.html"><span class="num">09</span>Style</a>
+  <a class="sb-link" href="editor-settings.html"><span class="num">10</span>Settings</a>
+  <div class="sb-foot">Self-contained static site.<br>Open <span class="link">index.html</span> to start.</div>
+</aside>
+<main class="site-main">
+  <div class="page-head">
+    <div class="kicker">Screen · Editor › Layout</div>
+    <h1>Editor — Layout tab</h1>
+    <p>Pick the widget's shape and configure its behavior. WhatsApp mode swaps the old Grid/Slider pair for Floating bubble vs. Inline chat box — the two ways a WhatsApp widget realistically ships on a site.</p>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="editor-sources.html">← Editor — Sources tab</a>
+  <span class="spacer"></span>
+  <a class="next" href="editor-post.html">Editor — Post tab →</a>
+</div>
+  <div style="padding:8px 40px 60px;max-width:1440px;margin:0 auto">
+    <div class="frame">
+  <div class="browser-bar"><div class="dots"><span></span><span></span><span></span></div><div class="url">widgetthingy.com/app/widget/w_a83f/layout</div></div>
+  <div class="stage t-saas">
+    <div class="saas-editor">
+      <aside class="sidebar-left">
+        <div class="sr-brand"><span class="logo">W</span><span>WidgetThingy</span></div>
+        <div class="sr-back">← Back to widgets</div>
+        <div class="sr-section">Editor</div>
+        <nav class="sr-nav">
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 5h16v4H4zM4 13h10v6H4zM17 13h3v6h-3z"/></svg>Sources</a>
+          <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Layout</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>Post</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8"/></svg>Style</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>Settings</a>
+        </nav>
+        <div class="sidebar-foot">Need help?<br /><span class="link">See layout examples →</span></div>
+      </aside>
+      <div class="center-col">
+        <div class="ed-header">
+          <div class="titleblock"><h1>Layout</h1><p class="sub">Choose how the widget appears on your site.</p></div>
+          <div class="actions"><span class="badge-live">Saved · Live</span><button class="btn ghost">Preview</button><button class="btn primary">Publish changes</button></div>
+        </div>
+        <div class="ed-body">
+          <div class="card">
+            <p class="kicker"><span class="n">1</span>Layout type</p>
+            <div class="grid-2">
+              <button class="choice selected">
+                <div class="thumb thumb-btn-wa"><svg viewBox="0 0 24 24" width="42"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+                <h4>Floating bubble</h4>
+                <p>A sticky chat button that sits in the corner of the page. Best for high-intent visitors.</p>
+                <div class="check">✓</div>
+              </button>
+              <button class="choice">
+                <div class="thumb thumb-inline"><span class="b">💬 Chat with us on WhatsApp</span></div>
+                <h4>Inline chat box</h4>
+                <p>Expandable inline block. Best for contact pages, footers, product pages.</p>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="kicker"><span class="n">2</span>Position &amp; visibility</p>
+            <div class="row"><div><div class="row-title">Position on screen</div><div class="row-sub">Where the bubble sits</div></div><div class="select">Bottom right</div></div>
+            <div class="row"><div><div class="row-title">Show on mobile</div><div class="row-sub">Display on screens under 768px</div></div><div class="toggle on wa"></div></div>
+            <div class="row"><div><div class="row-title">Show on desktop</div><div class="row-sub">Display on screens 768px and up</div></div><div class="toggle on wa"></div></div>
+            <div class="row"><div><div class="row-title">Delay before showing</div><div class="row-sub">Wait after page load</div></div><div class="input" style="min-width:110px">3 seconds</div></div>
+            <div class="row"><div><div class="row-title">Hide on scroll up</div><div class="row-sub">Get out of the way when reading</div></div><div class="toggle wa"></div></div>
+          </div>
+
+          <div class="card">
+            <p class="kicker"><span class="n">3</span>Page targeting</p>
+            <div class="row"><div><div class="row-title">Show on</div><div class="row-sub">All pages · Add exclusions below</div></div><div class="select">All pages</div></div>
+            <div class="row" style="justify-content:flex-start;gap:10px;flex-wrap:wrap"><span class="pill gray">Except /checkout</span><span class="pill gray">Except /admin/*</span><button class="btn soft" style="padding:5px 10px;font-size:12px">+ Add rule</button></div>
+          </div>
+        </div>
+      </div>
+      <aside class="preview-panel">
+        <p class="kicker"><span class="n">👁</span>Live preview</p>
+        <div class="preview-frame">
+          <div class="preview-fake-header"><span class="logo">acme.com</span><span>homepage</span></div>
+          <div class="wa-bubble"><div class="who"><span class="av"></span>Acme · online</div>👋 Any questions? Chat with us on WhatsApp.</div>
+          <div class="wa-fab"><svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+        </div>
+        <div class="quick-actions">
+          <button class="quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/></svg>Desktop</button>
+          <button class="quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/></svg>Mobile</button>
+        </div>
+        <p class="kicker"><span class="n">&lt;/&gt;</span>Embed code</p>
+        <div class="embed-code"><span class="copy">Copy</span><span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="val">"cdn.wt.io/w.js"</span><br /> <span class="attr">data-id</span>=<span class="val">"w_a83f"</span> <span class="tag">async&gt;&lt;/script&gt;</span></div>
+      </aside>
+    </div>
+  </div>
+</div>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="editor-sources.html">← Editor — Sources tab</a>
+  <span class="spacer"></span>
+  <a class="next" href="editor-post.html">Editor — Post tab →</a>
+</div>
+</main>
+</div>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

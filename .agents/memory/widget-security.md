@@ -29,24 +29,30 @@ uses an origin allowlist (built from `APP_BASE_URL` + optional
   `SameSite=None`** by the time it reaches the browser. The origin server still
   emits `Lax` — verify cookie attributes by curling the api-server directly
   (`localhost:PORT`), not through the `$REPLIT_DEV_DOMAIN` proxy.
-- Cookies must be **`Secure`** to work through the HTTPS preview proxy. Base the
-  `secure` flag on whether `APP_BASE_URL` is HTTPS (and not localhost), **not on
-  `NODE_ENV`** — Replit dev serves over HTTPS while `NODE_ENV=development`, so a
-  NODE_ENV-only check leaves the dev admin cookie non-Secure.
+- Cookies must be **`Secure`** to work through the HTTPS preview proxy. **Derive
+  the `secure` flag from the request's `X-Forwarded-Proto` header** (the Replit
+  edge/Cloudflare always sets it to `https`), NOT from env vars. Env-based
+  detection is unreliable: `NODE_ENV` is not guaranteed `production` in a Replit
+  deployment AND `APP_BASE_URL` may be absent from the deployed runtime — so any
+  `NODE_ENV`/`APP_BASE_URL`-keyed `secure` ships the cookie non-Secure in prod,
+  the edge proxy strips it, and login "just reloads". Keep env checks only as an
+  extra OR-fallback; the request header is the source of truth. (The app process
+  sees plain HTTP behind the proxy, so `req.protocol`/`req.secure` alone are also
+  insufficient without `trust proxy`.)
 - Consequence for testing: a `Secure` cookie won't round-trip over plain
   `http://localhost` in curl. Run cookie/login curl tests against
   `https://$REPLIT_DEV_DOMAIN/api/...` (admin Vite proxy forwards `/api` to the
   api-server).
 - **auth-kit's built-in `setSessionCookie`/`clearSessionCookie` are NODE_ENV-keyed
-  (`secure: NODE_ENV==="production"`), which is WRONG for Replit deploys** — prod
-  deployments don't reliably set `NODE_ENV=production`, so the cookie ships
-  non-Secure and the prod edge proxy silently strips it → login "just reloads"
-  (login 200 but no Set-Cookie, /me 401, UserGate bounces to /login). Fix: set the
-  `session_token` cookie yourself app-side with the HTTPS-aware `secure` flag
-  (same helper as the admin cookie) at every auth-kit call site (register/login/
-  logout/me/magic-verify); do NOT rely on the library's cookie helpers. Symptom is
-  invisible to workspace origin-curl (trusted internal path) — only the deployed
-  proxy strips it.
+  (`secure: NODE_ENV==="production"`), which is WRONG for Replit deploys.** Set the
+  `session_token` cookie yourself app-side at every auth-kit call site (register/
+  login/logout/me/magic-verify) with `secure` derived from `X-Forwarded-Proto`
+  (see the cookie bullet above); do NOT rely on the library's cookie helpers.
+  Symptom of getting `secure` wrong: prod login POST returns **200 with an empty
+  Set-Cookie** (proxy stripped the non-Secure cookie), the next `/me` is **401**,
+  and the page appears to "just reload". This is invisible to workspace
+  origin-curl (trusted internal path) — reproduce by hitting the **published**
+  domain and inspecting `getSetCookie()` for the `Secure` attribute.
 
 ## OAuth (Instagram) under auth
 The connect flow is split: the **start** route is gated (behind requireAdmin) and

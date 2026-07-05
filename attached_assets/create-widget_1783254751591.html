@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Create widget — WidgetThingy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+<div class="site-layout">
+<aside class="site-side">
+  <div class="sb-brand"><span class="logo">W</span><div><div class="name">WidgetThingy</div><div class="kind">Redesign concepts</div></div></div>
+  <div class="sb-sec">Overview</div>
+  <a class="sb-link" href="index.html"><span class="num">01</span>Design directions</a>
+  <div class="sb-sec">Marketing</div>
+  <a class="sb-link" href="landing.html"><span class="num">02</span>Landing page</a>
+  <a class="sb-link" href="signin.html"><span class="num">03</span>Sign in</a>
+  <div class="sb-sec">App</div>
+  <a class="sb-link" href="dashboard.html"><span class="num">04</span>Dashboard</a>
+  <a class="sb-link active" href="create-widget.html"><span class="num">05</span>Create widget modal</a>
+  <div class="sb-sec">Widget editor</div>
+  <a class="sb-link" href="editor-sources.html"><span class="num">06</span>Sources</a>
+  <a class="sb-link" href="editor-layout.html"><span class="num">07</span>Layout</a>
+  <a class="sb-link" href="editor-post.html"><span class="num">08</span>Post</a>
+  <a class="sb-link" href="editor-style.html"><span class="num">09</span>Style</a>
+  <a class="sb-link" href="editor-settings.html"><span class="num">10</span>Settings</a>
+  <div class="sb-foot">Self-contained static site.<br>Open <span class="link">index.html</span> to start.</div>
+</aside>
+<main class="site-main">
+  <div class="page-head">
+    <div class="kicker">Screen · Create widget modal</div>
+    <h1>Create new widget</h1>
+    <p>Replaces the current 4-tile picker. WhatsApp is featured first (the flagship of the new re-theme). Each tile has an icon, name, and short descriptor so users understand what each does before selecting.</p>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="dashboard.html">← Widgets dashboard</a>
+  <span class="spacer"></span>
+  <a class="next" href="editor-sources.html">Editor — Sources tab →</a>
+</div>
+  <div style="padding:8px 40px 60px;max-width:1440px;margin:0 auto">
+    <div class="frame">
+  <div class="browser-bar"><div class="dots"><span></span><span></span><span></span></div><div class="url">widgetthingy.com/app · create</div></div>
+  <div class="stage t-saas" style="position:relative;height:820px;background:#f6f5fb">
+    <!-- dimmed dashboard peek -->
+    <div style="position:absolute;inset:0;padding:40px 60px;opacity:.55;filter:blur(2px);pointer-events:none">
+      <div style="display:grid;grid-template-columns:250px 1fr;gap:0;height:100%;background:#fff;border-radius:14px;border:1px solid #ececf3;overflow:hidden">
+        <div style="background:#faf9ff;border-right:1px solid #ececf3"></div>
+        <div style="padding:30px">
+          <div style="height:36px;width:200px;background:#ececf3;border-radius:8px;margin-bottom:24px"></div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+            <div style="height:110px;background:#fff;border:1px solid #ececf3;border-radius:14px"></div>
+            <div style="height:110px;background:#fff;border:1px solid #ececf3;border-radius:14px"></div>
+            <div style="height:110px;background:#fff;border:1px solid #ececf3;border-radius:14px"></div>
+            <div style="height:110px;background:#fff;border:1px solid #ececf3;border-radius:14px"></div>
+          </div>
+          <div style="height:400px;background:#fff;border:1px solid #ececf3;border-radius:16px"></div>
+        </div>
+      </div>
+    </div>
+    <!-- modal -->
+    <div class="modal-overlay">
+      <div class="modal">
+        <button class="close">✕</button>
+        <h2>Create a new widget</h2>
+        <p class="sub">Pick the type of widget you'd like to embed on your site. You can change styling &amp; sources next.</p>
+        <div class="grid">
+          <button class="type selected" data-t="whatsapp">
+            <div class="check">✓</div>
+            <div class="ic"><svg viewBox="0 0 24 24" width="22" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+            <div class="n">WhatsApp</div>
+            <div class="k">Chat bubble</div>
+          </button>
+          <button class="type" data-t="instagram">
+            <div class="ic"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1" fill="#fff"/></svg></div>
+            <div class="n">Instagram</div>
+            <div class="k">Feed &amp; stories</div>
+          </button>
+          <button class="type" data-t="reviews">
+            <div class="ic"><svg viewBox="0 0 24 24" width="22" fill="currentColor"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg></div>
+            <div class="n">Google Reviews</div>
+            <div class="k">Testimonials</div>
+          </button>
+          <button class="type" data-t="tiktok">
+            <div class="ic"><svg viewBox="0 0 24 24" width="22" fill="currentColor"><path d="M19 8V2h-4v13a3 3 0 1 1-3-3v-4a7 7 0 1 0 7 7V9a8 8 0 0 0 4 1V6a5 5 0 0 1-4 2z"/></svg></div>
+            <div class="n">TikTok</div>
+            <div class="k">Video grid</div>
+          </button>
+        </div>
+        <div class="field">
+          <label>Widget name</label>
+          <input type="text" value="Homepage WhatsApp bubble" />
+          <p class="hint">Just for your reference — visitors never see this.</p>
+        </div>
+        <div class="foot-row">
+          <div class="left">Step 1 of 4 · Type &amp; name</div>
+          <div class="right">
+            <button class="cancel">Cancel</button>
+            <button class="create">Continue →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="dashboard.html">← Widgets dashboard</a>
+  <span class="spacer"></span>
+  <a class="next" href="editor-sources.html">Editor — Sources tab →</a>
+</div>
+</main>
+</div>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

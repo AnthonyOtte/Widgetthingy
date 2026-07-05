@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 
 // The admin password and the session-signing secret are the two pillars of the
 // whole auth scheme. They are read once at module load; `assertSecurityConfig`
@@ -89,25 +89,42 @@ function isHttpsDeployment(): boolean {
   }
 }
 
-function cookieOptions() {
+// Whether THIS request arrived over HTTPS. Behind the Replit edge (and any
+// Cloudflare/proxy in front of it) the app process sees plain HTTP, so we trust
+// the X-Forwarded-Proto header the proxy sets. More reliable than env-based
+// detection: in a deployment NODE_ENV isn't guaranteed to be "production" and
+// APP_BASE_URL may be absent from the runtime, which would leave the cookie
+// non-Secure and get it silently stripped by the edge proxy.
+function isHttpsRequest(req: Request): boolean {
+  const xfProto = String(req.headers["x-forwarded-proto"] ?? "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  if (xfProto) return xfProto === "https";
+  return req.protocol === "https" || (req as unknown as { secure?: boolean }).secure === true;
+}
+
+function cookieOptions(req: Request) {
   return {
     httpOnly: true,
-    secure: isHttpsDeployment(),
+    // Secure when the request is HTTPS OR the deployment is known-HTTPS; only
+    // plain-HTTP localhost dev stays non-Secure so local curl still works.
+    secure: isHttpsRequest(req) || isHttpsDeployment(),
     sameSite: "lax" as const,
     path: "/",
   };
 }
 
-export function setSessionCookie(res: Response): void {
+export function setSessionCookie(req: Request, res: Response): void {
   res.cookie(SESSION_COOKIE, createSessionToken(), {
-    ...cookieOptions(),
+    ...cookieOptions(req),
     maxAge: SESSION_TTL_MS,
   });
 }
 
-export function clearSessionCookie(res: Response): void {
+export function clearSessionCookie(req: Request, res: Response): void {
   // clearCookie must be given the same attributes used to set it.
-  res.clearCookie(SESSION_COOKIE, cookieOptions());
+  res.clearCookie(SESSION_COOKIE, cookieOptions(req));
 }
 
 // --- Password check ------------------------------------------------------

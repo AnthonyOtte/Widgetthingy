@@ -66,22 +66,40 @@ function isHttpsDeployment(): boolean {
   }
 }
 
-function sessionCookieOptions() {
+// Whether THIS request arrived over HTTPS. Behind the Replit edge (and any
+// Cloudflare/proxy in front of it) the app process itself sees plain HTTP, so
+// we trust the X-Forwarded-Proto header the proxy sets. This is far more
+// reliable than env-based detection: in a deployment NODE_ENV is not guaranteed
+// to be "production" and APP_BASE_URL may not be present in the runtime — which
+// left the cookie non-Secure and silently stripped by the edge proxy (login
+// returned 200 but /me was 401 because the session cookie never persisted).
+function isHttpsRequest(req: Request): boolean {
+  const xfProto = String(req.headers["x-forwarded-proto"] ?? "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  if (xfProto) return xfProto === "https";
+  return req.protocol === "https" || (req as unknown as { secure?: boolean }).secure === true;
+}
+
+function sessionCookieOptions(req: Request) {
   return {
     httpOnly: true,
-    secure: isHttpsDeployment(),
+    // Secure when the request is HTTPS OR the deployment is known-HTTPS. The only
+    // non-Secure case left is plain-HTTP localhost dev, so local curl still works.
+    secure: isHttpsRequest(req) || isHttpsDeployment(),
     sameSite: "lax" as const,
     path: "/",
   };
 }
 
-function setUserSession(res: Response, token: string): void {
-  res.cookie(SESSION_COOKIE, token, { ...sessionCookieOptions(), maxAge: SESSION_TTL_MS });
+function setUserSession(req: Request, res: Response, token: string): void {
+  res.cookie(SESSION_COOKIE, token, { ...sessionCookieOptions(req), maxAge: SESSION_TTL_MS });
 }
 
-function clearUserSession(res: Response): void {
+function clearUserSession(req: Request, res: Response): void {
   // clearCookie must receive the same attributes used to set the cookie.
-  res.clearCookie(SESSION_COOKIE, sessionCookieOptions());
+  res.clearCookie(SESSION_COOKIE, sessionCookieOptions(req));
 }
 
 // Atomically consume a password-reset token: a single conditional UPDATE that
@@ -215,7 +233,7 @@ router.post("/register", async (req: Request, res: Response) => {
   // registration, which would let anyone claim an allowlisted email.
   const user = await createUser<UserDb>(email, "user", passwordHash);
   const token = await createSession(user.id);
-  setUserSession(res, token);
+  setUserSession(req, res, token);
   await updateUserLastLogin(user.id);
   await writeAuditLog({
     userId: user.id,
@@ -260,7 +278,7 @@ router.post("/login", async (req: Request, res: Response) => {
   await clearFailedLogins(user.id);
   await updateUserLastLogin(user.id);
   const token = await createSession(user.id);
-  setUserSession(res, token);
+  setUserSession(req, res, token);
   await writeAuditLog({ userId: user.id, event: "login.success", ip, userAgent: ua });
   return res.json({ user: publicUser(user) });
 });
@@ -280,7 +298,7 @@ router.post("/logout", async (req: Request, res: Response) => {
       });
     }
   }
-  clearUserSession(res);
+  clearUserSession(req, res);
   return res.json({ ok: true });
 });
 
@@ -290,7 +308,7 @@ router.get("/me", async (req: Request, res: Response) => {
   if (!token) return res.status(401).json({ error: "Not authenticated" });
   const user = await validateSession<UserDb>(token);
   if (!user) {
-    clearUserSession(res);
+    clearUserSession(req, res);
     return res.status(401).json({ error: "Not authenticated" });
   }
   return res.json({ user: publicUser(user) });
@@ -349,7 +367,7 @@ router.get("/magic-verify", async (req: Request, res: Response) => {
   const [row] = await db.select().from(users as any).where(eq(users.id, userId)).limit(1);
   if (row) await promoteIfSuperAdmin(row as { id: string; email: string; role: "admin" | "user" });
   const sessionToken = await createSession(userId);
-  setUserSession(res, sessionToken);
+  setUserSession(req, res, sessionToken);
   await updateUserLastLogin(userId);
   await writeAuditLog({
     userId,
@@ -444,7 +462,7 @@ router.post("/reset-password", async (req: Request, res: Response) => {
   await deleteAllUserSessions(userId);
   await clearFailedLogins(userId);
   const sessionToken = await createSession(userId);
-  setUserSession(res, sessionToken);
+  setUserSession(req, res, sessionToken);
   await updateUserLastLogin(userId);
   await writeAuditLog({
     userId,

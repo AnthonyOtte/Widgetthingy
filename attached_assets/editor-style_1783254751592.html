@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Editor · Style — WidgetThingy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+<div class="site-layout">
+<aside class="site-side">
+  <div class="sb-brand"><span class="logo">W</span><div><div class="name">WidgetThingy</div><div class="kind">Redesign concepts</div></div></div>
+  <div class="sb-sec">Overview</div>
+  <a class="sb-link" href="index.html"><span class="num">01</span>Design directions</a>
+  <div class="sb-sec">Marketing</div>
+  <a class="sb-link" href="landing.html"><span class="num">02</span>Landing page</a>
+  <a class="sb-link" href="signin.html"><span class="num">03</span>Sign in</a>
+  <div class="sb-sec">App</div>
+  <a class="sb-link" href="dashboard.html"><span class="num">04</span>Dashboard</a>
+  <a class="sb-link" href="create-widget.html"><span class="num">05</span>Create widget modal</a>
+  <div class="sb-sec">Widget editor</div>
+  <a class="sb-link" href="editor-sources.html"><span class="num">06</span>Sources</a>
+  <a class="sb-link" href="editor-layout.html"><span class="num">07</span>Layout</a>
+  <a class="sb-link" href="editor-post.html"><span class="num">08</span>Post</a>
+  <a class="sb-link active" href="editor-style.html"><span class="num">09</span>Style</a>
+  <a class="sb-link" href="editor-settings.html"><span class="num">10</span>Settings</a>
+  <div class="sb-foot">Self-contained static site.<br>Open <span class="link">index.html</span> to start.</div>
+</aside>
+<main class="site-main">
+  <div class="page-head">
+    <div class="kicker">Screen · Editor › Style</div>
+    <h1>Editor — Style tab</h1>
+    <p>Visual identity. Replaces the tiny "Color scheme" dropdown with proper color chip pickers (inspired by the color-chip UI reference you shared), preset themes, and a Custom CSS drawer for power users.</p>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="editor-post.html">← Editor — Post tab</a>
+  <span class="spacer"></span>
+  <a class="next" href="editor-settings.html">Editor — Settings tab →</a>
+</div>
+  <div style="padding:8px 40px 60px;max-width:1440px;margin:0 auto">
+    <div class="frame">
+  <div class="browser-bar"><div class="dots"><span></span><span></span><span></span></div><div class="url">widgetthingy.com/app/widget/w_a83f/style</div></div>
+  <div class="stage t-saas">
+    <div class="saas-editor">
+      <aside class="sidebar-left">
+        <div class="sr-brand"><span class="logo">W</span><span>WidgetThingy</span></div>
+        <div class="sr-back">← Back to widgets</div>
+        <div class="sr-section">Editor</div>
+        <nav class="sr-nav">
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 5h16v4H4zM4 13h10v6H4zM17 13h3v6h-3z"/></svg>Sources</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Layout</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>Post</a>
+          <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8"/></svg>Style</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>Settings</a>
+        </nav>
+        <div class="sidebar-foot">Need help?<br /><span class="link">Brand-matching guide →</span></div>
+      </aside>
+      <div class="center-col">
+        <div class="ed-header">
+          <div class="titleblock"><h1>Style</h1><p class="sub">Match your brand — colors, radius, typography.</p></div>
+          <div class="actions"><span class="badge-live">Saved · Live</span><button class="btn ghost">Reset</button><button class="btn primary">Publish changes</button></div>
+        </div>
+        <div class="ed-body">
+          <div class="card">
+            <p class="kicker"><span class="n">1</span>Theme preset</p>
+            <div class="grid-4">
+              <button class="choice selected" style="padding:10px"><div class="thumb" style="background:linear-gradient(135deg,#25d366,#128c7e);aspect-ratio:2/1;margin-bottom:6px"></div><h4>WhatsApp green</h4><p>Default</p><div class="check">✓</div></button>
+              <button class="choice" style="padding:10px"><div class="thumb" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);aspect-ratio:2/1;margin-bottom:6px"></div><h4>Vivid violet</h4><p>Brand</p></button>
+              <button class="choice" style="padding:10px"><div class="thumb" style="background:linear-gradient(135deg,#0b0b1a,#333);aspect-ratio:2/1;margin-bottom:6px"></div><h4>Midnight</h4><p>Dark</p></button>
+              <button class="choice" style="padding:10px"><div class="thumb" style="background:linear-gradient(135deg,#fff,#f7f7fb);aspect-ratio:2/1;margin-bottom:6px;border:1px solid var(--border)"></div><h4>Minimal</h4><p>Light</p></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="kicker"><span class="n">2</span>Fine-tune colors</p>
+            <div class="row" style="flex-wrap:wrap;gap:12px"><div style="flex:1;min-width:180px"><div class="row-title">Bubble background</div><div class="row-sub">Main widget accent</div></div><span class="chip"><span class="swatch" style="background:#25d366"></span>#25D366</span></div>
+            <div class="row" style="flex-wrap:wrap;gap:12px"><div style="flex:1;min-width:180px"><div class="row-title">Bubble text</div><div class="row-sub">Icon &amp; label color</div></div><span class="chip"><span class="swatch" style="background:#ffffff"></span>#FFFFFF</span></div>
+            <div class="row" style="flex-wrap:wrap;gap:12px"><div style="flex:1;min-width:180px"><div class="row-title">Popover background</div><div class="row-sub">Greeting card fill</div></div><span class="chip"><span class="swatch" style="background:#ffffff"></span>#FFFFFF</span></div>
+            <div class="row" style="flex-wrap:wrap;gap:12px"><div style="flex:1;min-width:180px"><div class="row-title">Popover text</div><div class="row-sub">Message copy color</div></div><span class="chip"><span class="swatch" style="background:#0b0b1a"></span>#0B0B1A</span></div>
+            <div class="row" style="flex-wrap:wrap;gap:12px"><div style="flex:1;min-width:180px"><div class="row-title">CTA button</div><div class="row-sub">Below the greeting</div></div><span class="chip"><span class="swatch" style="background:#25d366"></span>#25D366</span></div>
+          </div>
+
+          <div class="card">
+            <p class="kicker"><span class="n">3</span>Shape &amp; type</p>
+            <div class="row"><div><div class="row-title">Bubble shape</div><div class="row-sub">How rounded the bubble is</div></div><div class="select">Fully round</div></div>
+            <div class="row"><div><div class="row-title">Popover radius</div><div class="row-sub">Corner rounding</div></div><div class="select">14 px</div></div>
+            <div class="row"><div><div class="row-title">Font</div><div class="row-sub">Match your site's font stack</div></div><div class="select">Inherit from site</div></div>
+            <div class="row"><div><div class="row-title">Drop shadow</div><div class="row-sub">Elevation under bubble</div></div><div class="select">Medium</div></div>
+          </div>
+
+          <div class="card">
+            <p class="kicker"><span class="n">4</span>Custom CSS</p>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:10px;border:0;padding:0">
+              <div class="row-title" style="display:flex;justify-content:space-between;align-items:center">Advanced overrides<button class="btn soft" style="padding:5px 12px;font-size:12px">+ Expand editor</button></div>
+              <div style="background:#0f0e1f;color:#c8c9d9;border-radius:11px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.6"><span style="color:#a78bfa">.wt-bubble</span> {<br />&nbsp;&nbsp;<span style="color:#25d366">box-shadow</span>: 0 20px 40px -10px rgba(37,211,102,.5);<br />&nbsp;&nbsp;<span style="color:#25d366">animation</span>: <span style="color:#fbbf24">pulse</span> 2.4s infinite;<br />}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="preview-panel">
+        <p class="kicker"><span class="n">👁</span>Live preview</p>
+        <div class="preview-frame">
+          <div class="preview-fake-header"><span class="logo">acme.com</span><span>example</span></div>
+          <div class="wa-bubble"><div class="who"><span class="av"></span>Acme Support · online</div>👋 Hi! Any questions?</div>
+          <div class="wa-fab" style="animation:pulse 2.4s infinite"><svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+        </div>
+        <p class="kicker"><span class="n">🎨</span>Palette</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="chip"><span class="swatch" style="background:#25d366"></span>#25D366</span>
+          <span class="chip"><span class="swatch" style="background:#7c3aed"></span>#7C3AED</span>
+          <span class="chip"><span class="swatch" style="background:#0b0b1a"></span>#0B0B1A</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="editor-post.html">← Editor — Post tab</a>
+  <span class="spacer"></span>
+  <a class="next" href="editor-settings.html">Editor — Settings tab →</a>
+</div>
+</main>
+</div>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

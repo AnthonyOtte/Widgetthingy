@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dashboard — WidgetThingy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+<div class="site-layout">
+<aside class="site-side">
+  <div class="sb-brand"><span class="logo">W</span><div><div class="name">WidgetThingy</div><div class="kind">Redesign concepts</div></div></div>
+  <div class="sb-sec">Overview</div>
+  <a class="sb-link" href="index.html"><span class="num">01</span>Design directions</a>
+  <div class="sb-sec">Marketing</div>
+  <a class="sb-link" href="landing.html"><span class="num">02</span>Landing page</a>
+  <a class="sb-link" href="signin.html"><span class="num">03</span>Sign in</a>
+  <div class="sb-sec">App</div>
+  <a class="sb-link active" href="dashboard.html"><span class="num">04</span>Dashboard</a>
+  <a class="sb-link" href="create-widget.html"><span class="num">05</span>Create widget modal</a>
+  <div class="sb-sec">Widget editor</div>
+  <a class="sb-link" href="editor-sources.html"><span class="num">06</span>Sources</a>
+  <a class="sb-link" href="editor-layout.html"><span class="num">07</span>Layout</a>
+  <a class="sb-link" href="editor-post.html"><span class="num">08</span>Post</a>
+  <a class="sb-link" href="editor-style.html"><span class="num">09</span>Style</a>
+  <a class="sb-link" href="editor-settings.html"><span class="num">10</span>Settings</a>
+  <div class="sb-foot">Self-contained static site.<br>Open <span class="link">index.html</span> to start.</div>
+</aside>
+<main class="site-main">
+  <div class="page-head">
+    <div class="kicker">Screen · Dashboard</div>
+    <h1>Widgets dashboard</h1>
+    <p>Replaces the current empty-state card. Even before any widgets exist, KPIs, sidebar, and structure are already useful — and once widgets exist it becomes a real workspace with quick stats, filters, and inline actions.</p>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="signin.html">← Sign in</a>
+  <span class="spacer"></span>
+  <a class="next" href="create-widget.html">Create new widget →</a>
+</div>
+  <div style="padding:8px 40px 60px;max-width:1440px;margin:0 auto">
+    <div class="frame">
+  <div class="browser-bar"><div class="dots"><span></span><span></span><span></span></div><div class="url">widgetthingy.com/app</div></div>
+  <div class="stage t-saas">
+    <div class="dash">
+      <aside class="sidebar">
+        <div class="brand"><span class="logo">W</span><span>WidgetThingy</span></div>
+        <div class="sec">Workspace</div>
+        <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Widgets<span class="count">4</span></a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 6-6"/></svg>Analytics</a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Inbox<span class="count">12</span></a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8"/></svg>Automations</a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></svg>Team</a>
+        <div class="sec">Account</div>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8"/></svg>Settings</a>
+        <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>Help &amp; docs</a>
+        <div class="upgrade">
+          <h4>🚀 Upgrade to Pro</h4>
+          <p>Unlimited widgets, remove branding, and get advanced analytics.</p>
+          <button>See plans →</button>
+        </div>
+        <div class="user"><span class="av">JS</span><div class="info"><div class="name">Jamie Sanders</div><div class="plan">Starter · Acme Co</div></div></div>
+      </aside>
+
+      <main class="main">
+        <div class="head">
+          <div class="titleblock"><h1>Widgets</h1><p>Manage and configure your embeddable widgets — WhatsApp, Instagram, reviews and more.</p></div>
+          <div class="actions">
+            <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>Search widgets…</div>
+            <button class="btn ghost">Import</button>
+            <button class="btn primary"><span style="font-size:16px">+</span> Create widget</button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi wa"><div class="ic"><svg viewBox="0 0 24 24" width="18" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div><div class="l">Chats opened</div><div class="n">12,483</div><div class="trend">▲ 23.4% vs last 30 d</div></div>
+          <div class="kpi"><div class="ic"><svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="l">Widget impressions</div><div class="n">2.14M</div><div class="trend">▲ 8.1%</div></div>
+          <div class="kpi yellow"><div class="ic"><svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg></div><div class="l">Conversion rate</div><div class="n">4.82%</div><div class="trend down">▼ 0.4%</div></div>
+          <div class="kpi blue"><div class="ic"><svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg></div><div class="l">Active widgets</div><div class="n">4 / 5</div><div class="trend">Starter plan</div></div>
+        </div>
+
+        <div class="widgets">
+          <div class="head-row">
+            <h3>Your widgets</h3>
+            <div class="tabs">
+              <button class="active">All (4)</button>
+              <button>Live (3)</button>
+              <button>Drafts (1)</button>
+              <button>Archived</button>
+            </div>
+          </div>
+          <div class="widget-list">
+            <div class="widget-row">
+              <div class="ic-wrap wa"><svg viewBox="0 0 24 24" width="22" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+              <div>
+                <div class="name">Homepage WhatsApp bubble</div>
+                <div class="meta"><span><span class="dot"></span>Live on acme.com</span><span>·</span><span>Updated 2 h ago</span><span>·</span><span>Floating bubble</span></div>
+              </div>
+              <div class="stat"><div class="n">8,142</div><div class="l">Chats · 30 d</div></div>
+              <div class="stat"><div class="n">6.2%</div><div class="l">Conv.</div></div>
+              <span class="st">● Live</span>
+              <div class="act">
+                <button title="Preview"><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                <button title="Copy embed"><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+                <button title="More"><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+              </div>
+            </div>
+            <div class="widget-row">
+              <div class="ic-wrap ig"><svg viewBox="0 0 24 24" width="20" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1" fill="#fff"/></svg></div>
+              <div>
+                <div class="name">Instagram feed — Footer</div>
+                <div class="meta"><span><span class="dot"></span>Live on acme.com</span><span>·</span><span>Updated yesterday</span><span>·</span><span>3 × 3 grid</span></div>
+              </div>
+              <div class="stat"><div class="n">3,208</div><div class="l">Views · 30 d</div></div>
+              <div class="stat"><div class="n">1.9%</div><div class="l">CTR</div></div>
+              <span class="st">● Live</span>
+              <div class="act"><button><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/></svg></button><button><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+            </div>
+            <div class="widget-row">
+              <div class="ic-wrap rev"><svg viewBox="0 0 24 24" width="20" fill="#fff"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg></div>
+              <div>
+                <div class="name">Google Reviews carousel</div>
+                <div class="meta"><span><span class="dot"></span>Live on 3 pages</span><span>·</span><span>Updated 4 d ago</span><span>·</span><span>Slider · 4.9 ★ avg</span></div>
+              </div>
+              <div class="stat"><div class="n">1,133</div><div class="l">Reads · 30 d</div></div>
+              <div class="stat"><div class="n">—</div><div class="l"></div></div>
+              <span class="st">● Live</span>
+              <div class="act"><button><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/></svg></button><button><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+            </div>
+            <div class="widget-row">
+              <div class="ic-wrap tt"><svg viewBox="0 0 24 24" width="20" fill="#fff"><path d="M19 8V2h-4v13a3 3 0 1 1-3-3v-4a7 7 0 1 0 7 7V9a8 8 0 0 0 4 1V6a5 5 0 0 1-4 2z"/></svg></div>
+              <div>
+                <div class="name">TikTok — Campaign landing</div>
+                <div class="meta"><span style="color:#a16207"><span class="dot" style="background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.2)"></span>Draft</span><span>·</span><span>Not yet embedded</span></div>
+              </div>
+              <div class="stat"><div class="n">—</div><div class="l"></div></div>
+              <div class="stat"><div class="n">—</div><div class="l"></div></div>
+              <span class="st draft">● Draft</span>
+              <div class="act"><button><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/></svg></button><button><svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="signin.html">← Sign in</a>
+  <span class="spacer"></span>
+  <a class="next" href="create-widget.html">Create new widget →</a>
+</div>
+</main>
+</div>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

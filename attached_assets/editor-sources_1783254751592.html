@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Editor · Sources — WidgetThingy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+<div class="site-layout">
+<aside class="site-side">
+  <div class="sb-brand"><span class="logo">W</span><div><div class="name">WidgetThingy</div><div class="kind">Redesign concepts</div></div></div>
+  <div class="sb-sec">Overview</div>
+  <a class="sb-link" href="index.html"><span class="num">01</span>Design directions</a>
+  <div class="sb-sec">Marketing</div>
+  <a class="sb-link" href="landing.html"><span class="num">02</span>Landing page</a>
+  <a class="sb-link" href="signin.html"><span class="num">03</span>Sign in</a>
+  <div class="sb-sec">App</div>
+  <a class="sb-link" href="dashboard.html"><span class="num">04</span>Dashboard</a>
+  <a class="sb-link" href="create-widget.html"><span class="num">05</span>Create widget modal</a>
+  <div class="sb-sec">Widget editor</div>
+  <a class="sb-link active" href="editor-sources.html"><span class="num">06</span>Sources</a>
+  <a class="sb-link" href="editor-layout.html"><span class="num">07</span>Layout</a>
+  <a class="sb-link" href="editor-post.html"><span class="num">08</span>Post</a>
+  <a class="sb-link" href="editor-style.html"><span class="num">09</span>Style</a>
+  <a class="sb-link" href="editor-settings.html"><span class="num">10</span>Settings</a>
+  <div class="sb-foot">Self-contained static site.<br>Open <span class="link">index.html</span> to start.</div>
+</aside>
+<main class="site-main">
+  <div class="page-head">
+    <div class="kicker">Screen · Editor › Sources</div>
+    <h1>Editor — Sources tab</h1>
+    <p>The connected accounts / content routing panel. For a WhatsApp widget this is where you pin the phone number(s), configure the pre-filled message, business hours, and team routing rules.</p>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="create-widget.html">← Create new widget</a>
+  <span class="spacer"></span>
+  <a class="next" href="editor-layout.html">Editor — Layout tab →</a>
+</div>
+  <div style="padding:8px 40px 60px;max-width:1440px;margin:0 auto">
+    <div class="frame">
+  <div class="browser-bar"><div class="dots"><span></span><span></span><span></span></div><div class="url">widgetthingy.com/app/widget/w_a83f/sources</div></div>
+  <div class="stage t-saas">
+    <div class="saas-editor">
+      <aside class="sidebar-left">
+        <div class="sr-brand"><span class="logo">W</span><span>WidgetThingy</span></div>
+        <div class="sr-back">← Back to widgets</div>
+        <div class="sr-section">Editor</div>
+        <nav class="sr-nav">
+          <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 5h16v4H4zM4 13h10v6H4zM17 13h3v6h-3z"/></svg>Sources</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Layout</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>Post</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8"/></svg>Style</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8"/></svg>Settings</a>
+        </nav>
+        <div class="sidebar-foot">Need help?<br /><span class="link">Read the WhatsApp docs →</span></div>
+      </aside>
+      <div class="center-col">
+        <div class="ed-header">
+          <div class="titleblock"><h1>Sources</h1><p class="sub">Choose which WhatsApp numbers this widget connects to.</p></div>
+          <div class="actions"><span class="badge-live">Saved · Live</span><button class="btn ghost">Preview</button><button class="btn primary">Publish changes</button></div>
+        </div>
+        <div class="ed-body">
+          <div class="card">
+            <p class="kicker"><span class="n">1</span>Connected accounts</p>
+            <div class="row" style="border:0;padding:0 0 16px">
+              <div style="display:flex;gap:14px;align-items:center">
+                <div style="width:44px;height:44px;border-radius:12px;background:#25d366;display:grid;place-items:center;color:#fff"><svg viewBox="0 0 24 24" width="22" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+                <div>
+                  <div class="row-title">Acme Support · +1 (415) 555-0142</div>
+                  <div class="row-sub">WhatsApp Business API · verified · 4 agents online</div>
+                </div>
+              </div>
+              <span class="pill wa">Primary</span>
+            </div>
+            <div class="row">
+              <div style="display:flex;gap:14px;align-items:center">
+                <div style="width:44px;height:44px;border-radius:12px;background:#e6f9ee;color:#0f8f4b;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="22" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+                <div>
+                  <div class="row-title">Acme Sales · +1 (415) 555-0198</div>
+                  <div class="row-sub">Personal WhatsApp · 1 agent</div>
+                </div>
+              </div>
+              <div class="toggle on wa"></div>
+            </div>
+            <div class="row" style="justify-content:flex-start"><button class="btn soft"><span style="font-size:16px">+</span> Add another number</button></div>
+          </div>
+
+          <div class="card">
+            <p class="kicker"><span class="n">2</span>Pre-filled message</p>
+            <div class="row" style="border:0;padding:0;flex-direction:column;align-items:stretch;gap:10px">
+              <div class="row-title">What visitors see the moment they open WhatsApp</div>
+              <div style="background:#faf9ff;border:1.5px solid var(--border-strong);border-radius:11px;padding:14px;font-size:13.5px;line-height:1.5;color:#333">Hi Acme! I'm coming from <span style="color:#7c3aed;font-weight:600">{{page_url}}</span> and I have a question about <span style="color:#7c3aed;font-weight:600">{{utm_campaign}}</span> — could you help?</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <span class="pill gray">{{page_url}}</span><span class="pill gray">{{utm_campaign}}</span><span class="pill gray">{{page_title}}</span><span class="pill gray">{{visitor_country}}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="kicker"><span class="n">3</span>Routing &amp; hours</p>
+            <div class="row"><div><div class="row-title">Route by page URL</div><div class="row-sub">/pricing → Sales · /help → Support</div></div><div class="toggle on wa"></div></div>
+            <div class="row"><div><div class="row-title">Business hours only</div><div class="row-sub">Mon–Fri 9am–6pm PT · Show fallback outside</div></div><div class="toggle on wa"></div></div>
+            <div class="row"><div><div class="row-title">Out-of-hours message</div><div class="row-sub">Displayed when nobody is online</div></div><button class="btn ghost">Edit fallback →</button></div>
+          </div>
+        </div>
+      </div>
+      <aside class="preview-panel">
+        <p class="kicker"><span class="n">👁</span>Live preview</p>
+        <div class="preview-frame">
+          <div class="preview-fake-header"><span class="logo">acme.com</span><span>pricing</span></div>
+          <div class="wa-bubble"><div class="who"><span class="av"></span>Acme Sales · online</div>👋 Hi Acme! I'm coming from your pricing page…</div>
+          <div class="wa-fab"><svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+        </div>
+        <div class="quick-actions">
+          <button class="quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/></svg>Desktop</button>
+          <button class="quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/></svg>Mobile</button>
+        </div>
+        <p class="kicker"><span class="n">&lt;/&gt;</span>Embed code</p>
+        <div class="embed-code" id="ec-sources"><span class="copy">Copy</span><span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="val">"cdn.wt.io/w.js"</span><br /> <span class="attr">data-id</span>=<span class="val">"w_a83f"</span> <span class="tag">async&gt;&lt;/script&gt;</span></div>
+      </aside>
+    </div>
+  </div>
+</div>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="create-widget.html">← Create new widget</a>
+  <span class="spacer"></span>
+  <a class="next" href="editor-layout.html">Editor — Layout tab →</a>
+</div>
+</main>
+</div>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

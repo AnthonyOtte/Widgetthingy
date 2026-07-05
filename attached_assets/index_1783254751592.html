@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Directions — WidgetThingy Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+<div class="site-layout">
+<aside class="site-side">
+  <div class="sb-brand"><span class="logo">W</span><div><div class="name">WidgetThingy</div><div class="kind">Redesign concepts</div></div></div>
+  <div class="sb-sec">Overview</div>
+  <a class="sb-link active" href="index.html"><span class="num">01</span>Design directions</a>
+  <div class="sb-sec">Marketing</div>
+  <a class="sb-link" href="landing.html"><span class="num">02</span>Landing page</a>
+  <a class="sb-link" href="signin.html"><span class="num">03</span>Sign in</a>
+  <div class="sb-sec">App</div>
+  <a class="sb-link" href="dashboard.html"><span class="num">04</span>Dashboard</a>
+  <a class="sb-link" href="create-widget.html"><span class="num">05</span>Create widget modal</a>
+  <div class="sb-sec">Widget editor</div>
+  <a class="sb-link" href="editor-sources.html"><span class="num">06</span>Sources</a>
+  <a class="sb-link" href="editor-layout.html"><span class="num">07</span>Layout</a>
+  <a class="sb-link" href="editor-post.html"><span class="num">08</span>Post</a>
+  <a class="sb-link" href="editor-style.html"><span class="num">09</span>Style</a>
+  <a class="sb-link" href="editor-settings.html"><span class="num">10</span>Settings</a>
+  <div class="sb-foot">Self-contained static site.<br>Open <span class="link">index.html</span> to start.</div>
+</aside>
+<main class="site-main">
+  <div class="page-head">
+    <div class="kicker">Start here</div>
+    <h1>Three visual directions</h1>
+    <p>Same screen — the widget editor's Layout tab — rendered in three different styles. Below the picker the whole flow is fleshed out in <strong>Modern SaaS</strong> (my recommendation for an embeddable-widget product: friendly, purple + WhatsApp green, feels like Linear/Vercel). If you'd rather build on Editorial or Dark, tell me and I'll re-skin every screen.</p>
+  </div>
+  <div class="page-nav">
+  <span></span>
+  <span class="spacer"></span>
+  <a class="next" href="landing.html">Landing page — widgetthingy.com →</a>
+</div>
+  <div style="padding:8px 40px 60px;max-width:1440px;margin:0 auto">
+    <div class="comp-grid">
+
+  <!-- COMP A: SaaS -->
+  <div class="comp">
+    <div class="mini-stage">
+      <div class="t-saas" style="width:100%;height:100%">
+        <div class="saas-editor" style="height:100%">
+          <aside class="sidebar-left">
+            <div class="sr-brand"><span class="logo">W</span><span>WidgetThingy</span></div>
+            <div class="sr-back">← Homepage WhatsApp</div>
+            <div class="sr-section">Widget</div>
+            <nav class="sr-nav">
+              <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 5h16v4H4zM4 13h10v6H4zM17 13h3v6h-3z"/></svg>Sources</a>
+              <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Layout</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>Post</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3"/></svg>Style</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.6 1.6 0 0 0 .3 1.8"/></svg>Settings</a>
+            </nav>
+          </aside>
+          <div class="center-col">
+            <div class="ed-header">
+              <div class="titleblock"><h1>Layout</h1><p class="sub">Homepage WhatsApp bubble</p></div>
+              <div class="actions"><span class="badge-live">Saved · Live</span><button class="btn primary">Publish changes</button></div>
+            </div>
+            <div class="ed-body">
+              <div class="card">
+                <p class="kicker"><span class="n">1</span>Layout type</p>
+                <div class="grid-2">
+                  <button class="choice selected">
+                    <div class="thumb thumb-btn-wa"><svg viewBox="0 0 24 24" width="34"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+                    <h4>Floating bubble</h4><p>Sticky chat button in the corner</p>
+                    <div class="check">✓</div>
+                  </button>
+                  <button class="choice">
+                    <div class="thumb thumb-inline"><span class="b">💬 Chat with us</span></div>
+                    <h4>Inline chat box</h4><p>Expandable inline in your layout</p>
+                  </button>
+                </div>
+              </div>
+              <div class="card">
+                <p class="kicker"><span class="n">2</span>Configure</p>
+                <div class="row"><div><div class="row-title">Position</div><div class="row-sub">Where the bubble sits on screen</div></div><div class="select">Bottom right</div></div>
+                <div class="row"><div><div class="row-title">Show on mobile</div><div class="row-sub">Display on screens under 768px</div></div><div class="toggle on wa"></div></div>
+                <div class="row"><div><div class="row-title">Delay before showing</div><div class="row-sub">Wait after page load</div></div><div class="input" style="min-width:110px">3 seconds</div></div>
+              </div>
+            </div>
+          </div>
+          <aside class="preview-panel">
+            <p class="kicker"><span class="n">👁</span>Live preview</p>
+            <div class="preview-frame">
+              <div class="preview-fake-header"><span class="logo">acme.com</span><span>example.com</span></div>
+              <div class="wa-bubble"><div class="who"><span class="av"></span>Acme · online now</div>👋 Hi! Any questions? Reply here on WhatsApp.</div>
+              <div class="wa-fab"><svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+            </div>
+            <p class="kicker"><span class="n">&lt;/&gt;</span>Embed code</p>
+            <div class="embed-code"><span class="copy">Copy</span><span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="val">"cdn.wt.io/w.js"</span> <span class="attr">data-id</span>=<span class="val">"w_a83f"</span> <span class="tag">async&gt;&lt;/script&gt;</span></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <div class="cap"><h3>A — Modern SaaS</h3><span>Recommended</span></div>
+  </div>
+
+  <!-- COMP B: Editorial -->
+  <div class="comp">
+    <div class="mini-stage">
+      <div class="t-editorial" style="width:100%;height:100%">
+        <div class="ed-editor" style="height:100%">
+          <aside class="sidebar-left">
+            <div class="sr-brand"><span class="logo">W</span><span>WidgetThingy</span></div>
+            <div class="sr-section">Widget</div>
+            <nav class="sr-nav">
+              <a>Sources</a>
+              <a class="active">Layout</a>
+              <a>Post</a>
+              <a>Style</a>
+              <a>Settings</a>
+            </nav>
+          </aside>
+          <div class="center-col">
+            <div class="ed-header"><div><h1>Layout.</h1><p class="sub">Homepage WhatsApp bubble</p></div><button class="btn primary">Publish →</button></div>
+            <div class="ed-body">
+              <div class="card yl">
+                <p class="kicker">01 · Layout type</p>
+                <div class="row" style="border:0;padding:6px 0"><div class="row-title" style="font-size:26px">Floating bubble</div><span class="btn primary" style="pointer-events:none">Selected ✓</span></div>
+                <p style="margin:10px 0 0;font-size:14px;font-weight:600;line-height:1.5">A sticky chat button in the corner of the page. Best for high-intent visitors on any page.</p>
+              </div>
+              <div class="card">
+                <p class="kicker">02 · Configure</p>
+                <div class="row"><div class="row-title">Position</div><span class="select">Bottom right</span></div>
+                <div class="row"><div class="row-title">Show on mobile</div><div class="toggle on"></div></div>
+                <div class="row"><div class="row-title">Delay</div><span class="select">3 seconds</span></div>
+              </div>
+            </div>
+          </div>
+          <aside class="preview-panel">
+            <p class="kicker">Live preview</p>
+            <div class="preview-frame">
+              <div class="wa-bubble">👋 Any questions? Chat now on WhatsApp.</div>
+              <div class="wa-fab"><svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+            </div>
+            <div class="embed-code">&lt;script src="cdn.wt.io/w.js" data-id="w_a83f"&gt;</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <div class="cap"><h3>B — Editorial · Urbanist</h3><span>Bold &amp; brandy</span></div>
+  </div>
+
+  <!-- COMP C: Dark -->
+  <div class="comp">
+    <div class="mini-stage">
+      <div class="t-dark" style="width:100%;height:100%">
+        <div class="dk-editor" style="height:100%">
+          <aside class="sidebar-left">
+            <div class="sr-brand"><span class="logo">W</span><span>WidgetThingy</span></div>
+            <div class="sr-section">Widget</div>
+            <nav class="sr-nav">
+              <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 5h16v4H4zM4 13h10v6H4zM17 13h3v6h-3z"/></svg>Sources</a>
+              <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Layout</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/></svg>Post</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/></svg>Style</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/></svg>Settings</a>
+            </nav>
+          </aside>
+          <div class="center-col">
+            <div class="ed-header"><div><h1>Layout</h1><p class="sub">Homepage WhatsApp bubble</p></div><button class="btn primary">Publish</button></div>
+            <div class="ed-body">
+              <div class="card">
+                <p class="kicker">Layout type</p>
+                <div class="row" style="border:0;padding:0"><div><div class="row-title">Floating bubble</div><div class="row-sub">Sticky chat button</div></div><span style="color:var(--brand);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase">● Selected</span></div>
+              </div>
+              <div class="card">
+                <p class="kicker">Configure</p>
+                <div class="row"><div><div class="row-title">Position</div><div class="row-sub">Where the bubble sits</div></div><div class="select">Bottom right</div></div>
+                <div class="row"><div><div class="row-title">Show on mobile</div><div class="row-sub">Screens under 768px</div></div><div class="toggle on"></div></div>
+                <div class="row"><div><div class="row-title">Delay</div><div class="row-sub">Seconds after page load</div></div><div class="select">3 seconds</div></div>
+              </div>
+            </div>
+          </div>
+          <aside class="preview-panel">
+            <p class="kicker">Live preview</p>
+            <div class="preview-frame">
+              <div class="wa-bubble">👋 Any questions? Chat on WhatsApp.</div>
+              <div class="wa-fab"><svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+            </div>
+            <div class="embed-code">&lt;script src="cdn.wt.io/w.js"&gt;</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <div class="cap"><h3>C — Dark Analytics</h3><span>Technical &amp; bold</span></div>
+  </div>
+</div>
+  </div>
+  <div class="page-nav">
+  <span></span>
+  <span class="spacer"></span>
+  <a class="next" href="landing.html">Landing page — widgetthingy.com →</a>
+</div>
+</main>
+</div>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

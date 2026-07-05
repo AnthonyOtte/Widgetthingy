@@ -39,13 +39,13 @@ router.post("/auth/login", (req, res) => {
     return res.status(401).json({ error: "Invalid password" });
   }
   attempts.delete(ip);
-  setSessionCookie(res);
+  setSessionCookie(req, res);
   return res.json({ authenticated: true });
 });
 
 // POST /auth/logout — clear the session cookie.
-router.post("/auth/logout", (_req, res) => {
-  clearSessionCookie(res);
+router.post("/auth/logout", (req, res) => {
+  clearSessionCookie(req, res);
   return res.json({ authenticated: false });
 });
 

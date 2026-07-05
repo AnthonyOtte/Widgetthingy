@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Editor · Settings — WidgetThingy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+<div class="site-layout">
+<aside class="site-side">
+  <div class="sb-brand"><span class="logo">W</span><div><div class="name">WidgetThingy</div><div class="kind">Redesign concepts</div></div></div>
+  <div class="sb-sec">Overview</div>
+  <a class="sb-link" href="index.html"><span class="num">01</span>Design directions</a>
+  <div class="sb-sec">Marketing</div>
+  <a class="sb-link" href="landing.html"><span class="num">02</span>Landing page</a>
+  <a class="sb-link" href="signin.html"><span class="num">03</span>Sign in</a>
+  <div class="sb-sec">App</div>
+  <a class="sb-link" href="dashboard.html"><span class="num">04</span>Dashboard</a>
+  <a class="sb-link" href="create-widget.html"><span class="num">05</span>Create widget modal</a>
+  <div class="sb-sec">Widget editor</div>
+  <a class="sb-link" href="editor-sources.html"><span class="num">06</span>Sources</a>
+  <a class="sb-link" href="editor-layout.html"><span class="num">07</span>Layout</a>
+  <a class="sb-link" href="editor-post.html"><span class="num">08</span>Post</a>
+  <a class="sb-link" href="editor-style.html"><span class="num">09</span>Style</a>
+  <a class="sb-link active" href="editor-settings.html"><span class="num">10</span>Settings</a>
+  <div class="sb-foot">Self-contained static site.<br>Open <span class="link">index.html</span> to start.</div>
+</aside>
+<main class="site-main">
+  <div class="page-head">
+    <div class="kicker">Screen · Editor › Settings</div>
+    <h1>Editor — Settings tab</h1>
+    <p>Widget-level plumbing — language, analytics, GDPR, integrations, and destructive actions. Every advanced knob without cluttering the main tabs.</p>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="editor-style.html">← Editor — Style tab</a>
+  <span class="spacer"></span>
+  <span></span>
+</div>
+  <div style="padding:8px 40px 60px;max-width:1440px;margin:0 auto">
+    <div class="frame">
+  <div class="browser-bar"><div class="dots"><span></span><span></span><span></span></div><div class="url">widgetthingy.com/app/widget/w_a83f/settings</div></div>
+  <div class="stage t-saas">
+    <div class="saas-editor">
+      <aside class="sidebar-left">
+        <div class="sr-brand"><span class="logo">W</span><span>WidgetThingy</span></div>
+        <div class="sr-back">← Back to widgets</div>
+        <div class="sr-section">Editor</div>
+        <nav class="sr-nav">
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 5h16v4H4zM4 13h10v6H4zM17 13h3v6h-3z"/></svg>Sources</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Layout</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>Post</a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/></svg>Style</a>
+          <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8"/></svg>Settings</a>
+        </nav>
+        <div class="sidebar-foot">Widget ID<br /><span style="font-family:'JetBrains Mono',monospace;color:#fff">w_a83f42c9</span></div>
+      </aside>
+      <div class="center-col">
+        <div class="ed-header">
+          <div class="titleblock"><h1>Settings</h1><p class="sub">Language, tracking, GDPR &amp; integrations.</p></div>
+          <div class="actions"><span class="badge-live">Saved · Live</span><button class="btn primary">Publish changes</button></div>
+        </div>
+        <div class="ed-body">
+          <div class="card">
+            <p class="kicker"><span class="n">1</span>Language &amp; locale</p>
+            <div class="row"><div><div class="row-title">Widget language</div><div class="row-sub">Bubble text &amp; UI copy</div></div><div class="select">English (US)</div></div>
+            <div class="row"><div><div class="row-title">Auto-translate greeting</div><div class="row-sub">Detect visitor's browser language</div></div><div class="toggle on wa"></div></div>
+            <div class="row"><div><div class="row-title">Timezone for hours</div><div class="row-sub">Used for business-hours logic</div></div><div class="select">America / Los Angeles</div></div>
+          </div>
+
+          <div class="card">
+            <p class="kicker"><span class="n">2</span>Analytics &amp; tracking</p>
+            <div class="row"><div><div class="row-title">Track bubble opens</div><div class="row-sub">Log to WidgetThingy analytics</div></div><div class="toggle on wa"></div></div>
+            <div class="row"><div><div class="row-title">Pass UTM parameters</div><div class="row-sub">Auto-append utm_source, utm_campaign, etc. to WhatsApp deep link</div></div><div class="toggle on wa"></div></div>
+            <div class="row"><div><div class="row-title">Send events to Google Analytics</div><div class="row-sub">GA4 measurement ID · G-XXXXXX</div></div><button class="btn ghost">Connect →</button></div>
+            <div class="row"><div><div class="row-title">Send events to Meta Pixel</div><div class="row-sub">Track chat-opens as conversions</div></div><button class="btn ghost">Connect →</button></div>
+          </div>
+
+          <div class="card">
+            <p class="kicker"><span class="n">3</span>Privacy &amp; GDPR</p>
+            <div class="row"><div><div class="row-title">Require consent before showing</div><div class="row-sub">Wait for cookie banner acceptance</div></div><div class="toggle on wa"></div></div>
+            <div class="row"><div><div class="row-title">Anonymize visitor IPs</div><div class="row-sub">Strip last octet from stored IPs</div></div><div class="toggle on wa"></div></div>
+            <div class="row"><div><div class="row-title">Data retention</div><div class="row-sub">Automatically delete event logs after…</div></div><div class="select">90 days</div></div>
+          </div>
+
+          <div class="card" style="border-color:#fecaca;background:#fef2f2">
+            <p class="kicker" style="color:#dc2626"><span class="n" style="background:#fee2e2;color:#dc2626">!</span>Danger zone</p>
+            <div class="row" style="border-color:#fecaca"><div><div class="row-title">Duplicate widget</div><div class="row-sub">Copy this widget's config to a new one</div></div><button class="btn ghost">Duplicate →</button></div>
+            <div class="row" style="border-color:#fecaca"><div><div class="row-title">Pause widget</div><div class="row-sub">Stop showing but keep config</div></div><button class="btn ghost">Pause</button></div>
+            <div class="row" style="border-color:#fecaca"><div><div class="row-title" style="color:#dc2626">Delete widget</div><div class="row-sub">Permanent · Cannot be undone</div></div><button class="btn" style="background:#dc2626;color:#fff">Delete permanently</button></div>
+          </div>
+        </div>
+      </div>
+      <aside class="preview-panel">
+        <p class="kicker"><span class="n">👁</span>Live preview</p>
+        <div class="preview-frame">
+          <div class="preview-fake-header"><span class="logo">acme.com</span><span>en · GDPR ✓</span></div>
+          <div class="wa-bubble"><div class="who"><span class="av"></span>Acme Support · online</div>👋 Hi! Any questions?</div>
+          <div class="wa-fab"><svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38A9.9 9.9 0 0 0 12 22c5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg></div>
+        </div>
+        <p class="kicker"><span class="n">📊</span>Last 24 h</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="background:#faf9ff;border:1px solid var(--border);border-radius:10px;padding:12px"><div style="font-size:11px;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:.08em">Opens</div><div style="font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:4px">842</div></div>
+          <div style="background:#faf9ff;border:1px solid var(--border);border-radius:10px;padding:12px"><div style="font-size:11px;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:.08em">Chats</div><div style="font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:4px">37</div></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+  </div>
+  <div class="page-nav">
+  <a class="prev" href="editor-style.html">← Editor — Style tab</a>
+  <span class="spacer"></span>
+  <span></span>
+</div>
+</main>
+</div>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
