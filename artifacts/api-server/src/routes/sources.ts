@@ -25,7 +25,7 @@ async function assertOwned(widgetId: string, userId: string, res: any): Promise<
 
 // GET /widgets/:id/sources
 router.get("/widgets/:id/sources", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   if (!(await assertOwned(req.params.id, userId, res))) return;
 
   const sources = await db
@@ -46,7 +46,7 @@ router.get("/widgets/:id/sources", async (req, res) => {
 
 // POST /widgets/:id/sources
 router.post("/widgets/:id/sources", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   if (!(await assertOwned(req.params.id, userId, res))) return;
 
   const { type, value } = req.body;
@@ -84,7 +84,7 @@ router.post("/widgets/:id/sources", async (req, res) => {
 
 // PUT /widgets/:id/sources/reorder
 router.put("/widgets/:id/sources/reorder", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   const { sourceIds } = req.body;
   if (!Array.isArray(sourceIds) || sourceIds.some((s) => typeof s !== "string")) {
     return res.status(400).json({ error: "sourceIds must be an array of strings" });
@@ -146,7 +146,7 @@ router.put("/widgets/:id/sources/reorder", async (req, res) => {
 
 // DELETE /widgets/:id/sources/:sourceId
 router.delete("/widgets/:id/sources/:sourceId", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   if (!(await assertOwned(req.params.id, userId, res))) return;
 
   // Constrain the delete to the owned widget as well as the source id, so a

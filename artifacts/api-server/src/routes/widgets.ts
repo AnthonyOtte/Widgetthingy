@@ -131,7 +131,7 @@ async function getOwnedWidget(widgetId: string, userId: string): Promise<WidgetR
 // GET /widgets - list only the current user's widgets
 router.get("/widgets", async (req, res) => {
   try {
-    const userId = (req as AuthedRequest).userId;
+    const userId = (req as unknown as AuthedRequest).userId;
     const widgets = await db
       .select()
       .from(widgetsTable)
@@ -234,7 +234,7 @@ router.get("/widgets", async (req, res) => {
 
 // POST /widgets - create (stamped with the current user's id)
 router.post("/widgets", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   const { name, type } = req.body;
   if (!name || typeof name !== "string") {
     return res.status(400).json({ error: "name is required" });
@@ -265,7 +265,7 @@ router.post("/widgets", async (req, res) => {
 
 // GET /widgets/:id
 router.get("/widgets/:id", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   const widget = await getOwnedWidget(req.params.id, userId);
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
@@ -291,7 +291,7 @@ router.get("/widgets/:id", async (req, res) => {
 
 // PUT /widgets/:id - update name
 router.put("/widgets/:id", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   const { name } = req.body;
   if (!name || typeof name !== "string") {
     return res.status(400).json({ error: "name is required" });
@@ -327,7 +327,7 @@ router.put("/widgets/:id", async (req, res) => {
 
 // DELETE /widgets/:id
 router.delete("/widgets/:id", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   await db
     .delete(widgetsTable)
     .where(and(eq(widgetsTable.id, req.params.id), eq(widgetsTable.userId, userId)));
@@ -336,7 +336,7 @@ router.delete("/widgets/:id", async (req, res) => {
 
 // GET /widgets/:id/config
 router.get("/widgets/:id/config", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   const widget = await getOwnedWidget(req.params.id, userId);
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
@@ -363,7 +363,7 @@ router.get("/widgets/:id/config", async (req, res) => {
 
 // PUT /widgets/:id/config
 router.put("/widgets/:id/config", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   const widget = await getOwnedWidget(req.params.id, userId);
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
@@ -392,7 +392,7 @@ router.put("/widgets/:id/config", async (req, res) => {
 
 // GET /widgets/:id/account
 router.get("/widgets/:id/account", async (req, res) => {
-  const userId = (req as AuthedRequest).userId;
+  const userId = (req as unknown as AuthedRequest).userId;
   const widget = await getOwnedWidget(req.params.id, userId);
   if (!widget) return res.status(404).json({ error: "Widget not found" });
 
