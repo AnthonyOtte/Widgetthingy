@@ -52,6 +52,14 @@ export function requestLoginLink(email: string): Promise<{ ok: boolean; message:
   return jsonPost<{ ok: boolean; message: string }>("/request-login-link", { email });
 }
 
+export function requestPasswordReset(email: string): Promise<{ ok: boolean; message: string }> {
+  return jsonPost<{ ok: boolean; message: string }>("/request-password-reset", { email });
+}
+
+export function resetPassword(token: string, password: string): Promise<{ user: AuthUser }> {
+  return jsonPost<{ user: AuthUser }>("/reset-password", { token, password });
+}
+
 export async function fetchCurrentUser(): Promise<AuthUser | null> {
   try {
     const data = await request<{ user: AuthUser }>("/me", { method: "GET" });

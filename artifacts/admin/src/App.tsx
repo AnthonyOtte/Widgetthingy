@@ -8,6 +8,8 @@ import { WidgetList } from "./pages/WidgetList";
 import { WidgetEditor } from "./pages/WidgetEditor";
 import { UserLogin } from "./pages/UserLogin";
 import { UserRegister } from "./pages/UserRegister";
+import { ForgotPassword } from "./pages/ForgotPassword";
+import { ResetPassword } from "./pages/ResetPassword";
 import { Account } from "./pages/Account";
 
 const queryClient = new QueryClient();
@@ -37,6 +39,8 @@ function App() {
           <Switch>
             <Route path="/login" component={UserLogin} />
             <Route path="/register" component={UserRegister} />
+            <Route path="/forgot-password" component={ForgotPassword} />
+            <Route path="/reset-password" component={ResetPassword} />
             <Route path="/account" component={Account} />
             <Route component={AdminApp} />
           </Switch>

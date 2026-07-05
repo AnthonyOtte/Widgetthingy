@@ -103,6 +103,14 @@ export function UserLogin() {
               <Button type="submit" className="w-full" disabled={!email || !password || pending}>
                 {pending ? "Signing in..." : "Sign in"}
               </Button>
+              <div className="text-center">
+                <Link
+                  href="/forgot-password"
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Forgot password?
+                </Link>
+              </div>
             </form>
           ) : (
             <form onSubmit={submitMagic} className="space-y-4">

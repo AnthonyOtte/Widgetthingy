@@ -37,6 +37,16 @@ uses an origin allowlist (built from `APP_BASE_URL` + optional
   `http://localhost` in curl. Run cookie/login curl tests against
   `https://$REPLIT_DEV_DOMAIN/api/...` (admin Vite proxy forwards `/api` to the
   api-server).
+- **auth-kit's built-in `setSessionCookie`/`clearSessionCookie` are NODE_ENV-keyed
+  (`secure: NODE_ENV==="production"`), which is WRONG for Replit deploys** — prod
+  deployments don't reliably set `NODE_ENV=production`, so the cookie ships
+  non-Secure and the prod edge proxy silently strips it → login "just reloads"
+  (login 200 but no Set-Cookie, /me 401, UserGate bounces to /login). Fix: set the
+  `session_token` cookie yourself app-side with the HTTPS-aware `secure` flag
+  (same helper as the admin cookie) at every auth-kit call site (register/login/
+  logout/me/magic-verify); do NOT rely on the library's cookie helpers. Symptom is
+  invisible to workspace origin-curl (trusted internal path) — only the deployed
+  proxy strips it.
 
 ## OAuth (Instagram) under auth
 The connect flow is split: the **start** route is gated (behind requireAdmin) and

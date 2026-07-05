@@ -91,3 +91,35 @@ export async function sendMagicLinkEmail(to: string, link: string): Promise<void
     throw new Error(`Resend send failed with status ${resp.status}`);
   }
 }
+
+function passwordResetHtml(link: string): string {
+  return `<!doctype html><html><body style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#f6f7f9;padding:32px;color:#1a1a1a">
+  <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #eaecef">
+    <h1 style="font-size:20px;margin:0 0 8px">Reset your WidgetThingy password</h1>
+    <p style="color:#555;font-size:14px;line-height:1.5;margin:0 0 24px">Click the button below to choose a new password. This link expires in 1 hour and can be used once.</p>
+    <a href="${link}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:14px;font-weight:600">Reset password</a>
+    <p style="color:#999;font-size:12px;line-height:1.5;margin:24px 0 0">If you didn't request this, you can safely ignore this email — your password won't change.</p>
+  </div></body></html>`;
+}
+
+// Deliver a password-reset link. Throws on transport failure so callers can
+// decide whether to surface or swallow the error (reset requests swallow it
+// to stay enumeration-safe, but still log it here).
+export async function sendPasswordResetEmail(to: string, link: string): Promise<void> {
+  const connectors = new ReplitConnectors();
+  const resp = await connectors.proxy("resend", "/emails", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: EMAIL_FROM,
+      to: [to],
+      subject: "Reset your WidgetThingy password",
+      html: passwordResetHtml(link),
+    }),
+  });
+  if (!resp.ok) {
+    const detail = await resp.text().catch(() => "");
+    logger.error({ status: resp.status, detail }, "Resend password-reset send failed");
+    throw new Error(`Resend send failed with status ${resp.status}`);
+  }
+}

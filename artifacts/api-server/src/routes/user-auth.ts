@@ -11,20 +11,23 @@
 // while this server runs express@5. The two are structurally compatible
 // for the cookie/header access auth-kit performs, so we cast `req`/`res`
 // to `any` at auth-kit call sites — a library-boundary concern only.
+import crypto from "node:crypto";
 import { Router, type Request, type Response } from "express";
 import {
   getUserByEmail,
+  getUserById,
   createUser,
   hashPassword,
   verifyPassword,
   createSession,
   deleteSession,
+  deleteAllUserSessions,
   validateSession,
   getSessionToken,
-  setSessionCookie,
-  clearSessionCookie,
   createMagicLoginToken,
   consumeMagicLoginToken,
+  createPasswordResetToken,
+  updateUserPassword,
   checkPasswordStrength,
   updateUserLastLogin,
   isUserLocked,
@@ -35,11 +38,73 @@ import {
   getRequestUserAgent,
 } from "@anthonyotte/auth-kit/server";
 import type { UserDb } from "@workspace/db";
-import { db, users } from "@workspace/db";
-import { eq } from "drizzle-orm";
-import { sendMagicLinkEmail, appOrigin } from "../lib/authkit";
+import { db, users, passwordResetTokens } from "@workspace/db";
+import { and, eq, gt, isNull } from "drizzle-orm";
+import { sendMagicLinkEmail, sendPasswordResetEmail, appOrigin } from "../lib/authkit";
 
 const router = Router();
+
+// --- Session cookie (HTTPS-aware) ----------------------------------------
+// auth-kit's own setSessionCookie keys `secure` off NODE_ENV, which is wrong
+// on Replit: the production edge proxy STRIPS non-Secure Set-Cookie headers,
+// and Replit dev serves over HTTPS while NODE_ENV=development. That left the
+// "session_token" cookie non-Secure and silently dropped in production (login
+// appeared to "just reload" — the session never persisted). We set the cookie
+// ourselves, mirroring the working admin cookie in ../lib/security.ts: Secure
+// whenever the app is served over HTTPS, SameSite=Lax, same "session_token"
+// name that auth-kit's getSessionToken/validateSession read back.
+const SESSION_COOKIE = "session_token";
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+function isHttpsDeployment(): boolean {
+  if (process.env.NODE_ENV === "production") return true;
+  try {
+    const u = new URL(process.env.APP_BASE_URL ?? "");
+    return u.protocol === "https:" && u.hostname !== "localhost";
+  } catch {
+    return false;
+  }
+}
+
+function sessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: isHttpsDeployment(),
+    sameSite: "lax" as const,
+    path: "/",
+  };
+}
+
+function setUserSession(res: Response, token: string): void {
+  res.cookie(SESSION_COOKIE, token, { ...sessionCookieOptions(), maxAge: SESSION_TTL_MS });
+}
+
+function clearUserSession(res: Response): void {
+  // clearCookie must receive the same attributes used to set the cookie.
+  res.clearCookie(SESSION_COOKIE, sessionCookieOptions());
+}
+
+// Atomically consume a password-reset token: a single conditional UPDATE that
+// only succeeds if the token is unused AND unexpired, returning the owning
+// userId. This closes the double-use race left by the library's separate
+// validate() + markUsed() calls — concurrent requests with the same token can
+// no longer both pass, since exactly one UPDATE will match the unused row.
+// auth-kit hashes reset tokens as sha256 hex (see createPasswordResetToken).
+async function consumePasswordResetToken(token: string): Promise<string | null> {
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  const rows = await db
+    .update(passwordResetTokens as any)
+    .set({ usedAt: new Date() })
+    .where(
+      and(
+        eq(passwordResetTokens.tokenHash, tokenHash),
+        isNull(passwordResetTokens.usedAt),
+        gt(passwordResetTokens.expiresAt, new Date()),
+      ),
+    )
+    .returning({ userId: passwordResetTokens.userId });
+  return rows[0]?.userId ?? null;
+}
 
 // --- Rate limiting (in-memory) -------------------------------------------
 // Mirrors the admin-auth limiter: behind the Replit proxy req.ip is often
@@ -147,7 +212,7 @@ router.post("/register", async (req: Request, res: Response) => {
   // registration, which would let anyone claim an allowlisted email.
   const user = await createUser<UserDb>(email, "user", passwordHash);
   const token = await createSession(user.id);
-  setSessionCookie(res as any, token);
+  setUserSession(res, token);
   await updateUserLastLogin(user.id);
   await writeAuditLog({
     userId: user.id,
@@ -192,7 +257,7 @@ router.post("/login", async (req: Request, res: Response) => {
   await clearFailedLogins(user.id);
   await updateUserLastLogin(user.id);
   const token = await createSession(user.id);
-  setSessionCookie(res as any, token);
+  setUserSession(res, token);
   await writeAuditLog({ userId: user.id, event: "login.success", ip, userAgent: ua });
   return res.json({ user: publicUser(user) });
 });
@@ -212,7 +277,7 @@ router.post("/logout", async (req: Request, res: Response) => {
       });
     }
   }
-  clearSessionCookie(res as any);
+  clearUserSession(res);
   return res.json({ ok: true });
 });
 
@@ -222,7 +287,7 @@ router.get("/me", async (req: Request, res: Response) => {
   if (!token) return res.status(401).json({ error: "Not authenticated" });
   const user = await validateSession<UserDb>(token);
   if (!user) {
-    clearSessionCookie(res as any);
+    clearUserSession(res);
     return res.status(401).json({ error: "Not authenticated" });
   }
   return res.json({ user: publicUser(user) });
@@ -281,7 +346,7 @@ router.get("/magic-verify", async (req: Request, res: Response) => {
   const [row] = await db.select().from(users as any).where(eq(users.id, userId)).limit(1);
   if (row) await promoteIfSuperAdmin(row as { id: string; email: string; role: "admin" | "user" });
   const sessionToken = await createSession(userId);
-  setSessionCookie(res as any, sessionToken);
+  setUserSession(res, sessionToken);
   await updateUserLastLogin(userId);
   await writeAuditLog({
     userId,
@@ -291,6 +356,100 @@ router.get("/magic-verify", async (req: Request, res: Response) => {
     meta: { method: "magic_link" },
   });
   return res.redirect(`${origin}/account`);
+});
+
+// POST /request-password-reset — email a one-time password-reset link.
+// Enumeration-safe: always responds 200 with a generic message regardless of
+// whether the email is registered (or has a password set). Transport failures
+// are logged server-side but never surfaced.
+router.post("/request-password-reset", async (req: Request, res: Response) => {
+  const ip = getRequestIp(req as any);
+  if (rateLimited(`pwreset:${ip}`, 10)) {
+    return res.status(429).json({ error: "Too many attempts. Try again later." });
+  }
+  const parsed = parseEmail(req.body);
+  if ("error" in parsed) {
+    return res.status(400).json({ error: parsed.error });
+  }
+  const email = parsed.email.toLowerCase();
+  const generic = {
+    ok: true,
+    message: "If an account exists for that email, a password-reset link is on its way.",
+  };
+
+  const user = await getUserByEmail<UserDb>(email);
+  if (!user) return res.json(generic);
+
+  try {
+    const token = await createPasswordResetToken(user.id);
+    const link = `${appOrigin()}/reset-password?token=${encodeURIComponent(token)}`;
+    await sendPasswordResetEmail(email, link);
+    await writeAuditLog({
+      userId: user.id,
+      event: "password.reset_requested",
+      ip,
+      userAgent: getRequestUserAgent(req as any),
+    });
+  } catch (err) {
+    req.log?.error({ err }, "failed to send password-reset link");
+  }
+  return res.json(generic);
+});
+
+// POST /reset-password — consume a reset token, set the new password, and
+// start a fresh session (auto sign-in). The token is single-use + expiring,
+// enforced by auth-kit. All existing sessions are revoked so a leaked/old
+// session can't outlive the reset.
+router.post("/reset-password", async (req: Request, res: Response) => {
+  const ip = getRequestIp(req as any);
+  if (rateLimited(`pwreset-confirm:${ip}`, 20)) {
+    return res.status(429).json({ error: "Too many attempts. Try again later." });
+  }
+  const rawToken = (req.body as { token?: unknown })?.token;
+  const token = typeof rawToken === "string" ? rawToken.trim() : "";
+  const rawPw = (req.body as { password?: unknown })?.password;
+  const password = typeof rawPw === "string" ? rawPw : "";
+  if (!token) {
+    return res.status(400).json({ error: "A reset token is required." });
+  }
+  if (!password) {
+    return res.status(400).json({ error: "A new password is required." });
+  }
+
+  // Atomically consume the token first — this both validates it (unused +
+  // unexpired) and marks it used in a single race-free step. Doing it up front
+  // means a valid token is never left re-usable if a later step fails; the
+  // trade-off (a weak-password attempt burns the token) is acceptable since
+  // the user can simply request a new link.
+  const userId = await consumePasswordResetToken(token);
+  if (!userId) {
+    return res.status(400).json({ error: "This reset link is invalid or has expired." });
+  }
+  const user = await getUserById<UserDb>(userId);
+  if (!user) {
+    return res.status(400).json({ error: "This reset link is invalid or has expired." });
+  }
+
+  const strength = checkPasswordStrength(password, [user.email]);
+  if (!strength.ok) {
+    return res.status(400).json({ error: strength.feedback });
+  }
+
+  await updateUserPassword(userId, password);
+  // Revoke every existing session, then mint a fresh one for this request so
+  // the user lands signed in on the new password.
+  await deleteAllUserSessions(userId);
+  await clearFailedLogins(userId);
+  const sessionToken = await createSession(userId);
+  setUserSession(res, sessionToken);
+  await updateUserLastLogin(userId);
+  await writeAuditLog({
+    userId,
+    event: "password.reset_completed",
+    ip,
+    userAgent: getRequestUserAgent(req as any),
+  });
+  return res.json({ user: publicUser(user) });
 });
 
 export default router;
