@@ -35,6 +35,8 @@ import {
   getRequestUserAgent,
 } from "@anthonyotte/auth-kit/server";
 import type { UserDb } from "@workspace/db";
+import { db, users } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import { sendMagicLinkEmail, appOrigin } from "../lib/authkit";
 
 const router = Router();
@@ -58,6 +60,32 @@ function rateLimited(key: string, max: number): boolean {
 
 function publicUser(u: { id: string; email: string; role: "admin" | "user" }) {
   return { id: u.id, email: u.email, role: u.role };
+}
+
+// Emails eligible for the elevated "admin" (super-admin) role. Promotion is
+// applied ONLY after proven email ownership (the magic-link verify flow),
+// never at registration/password login. Override via SUPER_ADMIN_EMAILS
+// (comma-separated); defaults to the platform owner. Bootstrap: the owner
+// registers (as "user"), then signs in via a magic link to become admin.
+const SUPER_ADMIN_EMAILS = new Set(
+  (process.env.SUPER_ADMIN_EMAILS ?? "anthony@fgx.co.za")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+);
+
+// Self-healing role reconciliation: if an already-registered account belongs
+// to a super-admin email but isn't yet "admin", promote it on next sign-in.
+// This corrects accounts created before the allowlist existed (and works in
+// environments where direct DB writes aren't available, e.g. production).
+async function promoteIfSuperAdmin<T extends { id: string; email: string; role: "admin" | "user" }>(
+  user: T,
+): Promise<T> {
+  if (user.role === "admin" || !SUPER_ADMIN_EMAILS.has(user.email.toLowerCase())) {
+    return user;
+  }
+  await db.update(users as any).set({ role: "admin" }).where(eq(users.id, user.id));
+  return { ...user, role: "admin" };
 }
 
 // Lightweight input validation (avoids a zod dependency in this service).
@@ -113,6 +141,10 @@ router.post("/register", async (req: Request, res: Response) => {
   }
 
   const passwordHash = await hashPassword(password);
+  // Always create as a plain "user". The elevated "admin" role is granted
+  // ONLY after proven email ownership via the magic-link verify flow
+  // (see promoteIfSuperAdmin in /magic-verify) — never from an unverified
+  // registration, which would let anyone claim an allowlisted email.
   const user = await createUser<UserDb>(email, "user", passwordHash);
   const token = await createSession(user.id);
   setSessionCookie(res as any, token);
@@ -246,6 +278,8 @@ router.get("/magic-verify", async (req: Request, res: Response) => {
   if (!userId) {
     return res.redirect(`${origin}/login?error=invalid_link`);
   }
+  const [row] = await db.select().from(users as any).where(eq(users.id, userId)).limit(1);
+  if (row) await promoteIfSuperAdmin(row as { id: string; email: string; role: "admin" | "user" });
   const sessionToken = await createSession(userId);
   setSessionCookie(res as any, sessionToken);
   await updateUserLastLogin(userId);
