@@ -455,26 +455,33 @@
   function resolveIgPalette(config: InstagramConfig): IgPalette {
     const style = config.style ?? {};
     const name = style.colorScheme ?? "Default";
-    let base = IG_SCHEMES[name];
-    if (!base) {
-      // "Custom" (or unknown name): build the palette from explicit overrides.
-      const ps = style.postStyle ?? {};
-      const lm = style.loadMoreButton ?? {};
-      const pp = style.popup ?? {};
-      base = {
-        bg: ps.bgColor ?? "transparent",
-        text: ps.textColor ?? "#262626",
-        link: ps.linksColor ?? "#3d5af1",
-        btnBg: lm.bgColor ?? ps.linksColor ?? "#3d5af1",
-        btnText: lm.textColor ?? "#ffffff",
-        popupBg: pp.bgColor ?? ps.bgColor ?? "#ffffff",
-        popupText: pp.textColor ?? ps.textColor ?? "#262626",
-      };
-    }
+    const ps = style.postStyle ?? {};
+    const lm = style.loadMoreButton ?? {};
+    const pp = style.popup ?? {};
+    // Start from the named scheme, or build from scratch for "Custom" / unknown
+    const schemeBase = IG_SCHEMES[name] ?? {
+      bg:        ps.bgColor    ?? "transparent",
+      text:      ps.textColor  ?? "#262626",
+      link:      ps.linksColor ?? "#3d5af1",
+      btnBg:     lm.bgColor    ?? ps.linksColor ?? "#3d5af1",
+      btnText:   lm.textColor  ?? "#ffffff",
+      popupBg:   pp.bgColor    ?? ps.bgColor ?? "#ffffff",
+      popupText: pp.textColor  ?? ps.textColor ?? "#262626",
+    };
+    // Always apply any explicit per-field overrides on top of the resolved scheme
+    const base = {
+      bg:        ps.bgColor    ?? schemeBase.bg,
+      text:      ps.textColor  ?? schemeBase.text,
+      link:      ps.linksColor ?? schemeBase.link,
+      btnBg:     lm.bgColor    ?? schemeBase.btnBg,
+      btnText:   lm.textColor  ?? schemeBase.btnText,
+      popupBg:   pp.bgColor    ?? schemeBase.popupBg,
+      popupText: pp.textColor  ?? schemeBase.popupText,
+    };
     const dark = isDarkColor(base.bg);
     return {
       ...base,
-      muted: dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)",
+      muted:  dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)",
       border: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.1)",
     };
   }
@@ -604,7 +611,26 @@
     }
 
     if (pe.text !== false && post.caption) {
-      info.appendChild(el("p", { fontSize: "14px", lineHeight: "1.5", margin: "0", whiteSpace: "pre-wrap" }, post.caption));
+      const maxLen = 280;
+      const full = post.caption;
+      const showReadMore = (config.style as any)?.showReadMore !== false;
+      const needsTruncate = showReadMore && full.length > maxLen;
+      const p = el("p", { fontSize: "14px", lineHeight: "1.5", margin: "0", whiteSpace: "pre-wrap", color: pal.popupText });
+      p.textContent = needsTruncate ? full.slice(0, maxLen).trimEnd() + "… " : full;
+      info.appendChild(p);
+      if (needsTruncate) {
+        const more = el("button", {
+          background: "transparent", border: "none", color: pal.link, cursor: "pointer",
+          fontSize: "13px", fontWeight: "600", padding: "0", textAlign: "left",
+        }, "Read more");
+        let expanded = false;
+        more.addEventListener("click", () => {
+          expanded = !expanded;
+          p.textContent = expanded ? full + " " : full.slice(0, maxLen).trimEnd() + "… ";
+          more.textContent = expanded ? "Show less" : "Read more";
+        });
+        info.appendChild(more);
+      }
     }
 
     const stat = el("div", { display: "flex", gap: "16px", fontSize: "13px", opacity: "0.8", flexWrap: "wrap" });

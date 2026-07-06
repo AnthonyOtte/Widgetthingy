@@ -479,6 +479,7 @@ function defaultInstagramConfig() {
       postStyle: { bgColor: "#ffffff", textColor: "#000000", linksColor: "#3d5af1" },
       loadMoreButton: { bgColor: "#3d5af1", textColor: "#ffffff", enabled: true },
       popup: { bgColor: "#ffffff", textColor: "#000000" },
+      showReadMore: true,
       customCss: "",
     },
     settings: { language: "en", customJs: "" },

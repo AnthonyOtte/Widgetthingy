@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Check, AlertCircle } from "lucide-react";
-import { PanelSection, PanelNavRow } from "@/components/ui/panel";
+import { PanelSection, PanelNavRow, PanelControlRow } from "@/components/ui/panel";
 
 interface StyleSectionProps {
   config: any;
@@ -18,11 +18,11 @@ const COLOR_SCHEMES = [
 ];
 
 const PALETTE = [
-  "#000000", "#1a1a1a", "#333333", "#4d4d4d", "#666666", "#808080", "#999999", "#b3b3b3",
-  "#ffffff", "#f5f5f5", "#ffe4e1", "#ffd700", "#ff8c00", "#ff4500", "#dc143c", "#ff1493",
-  "#9400d3", "#4b0082", "#0000ff", "#0000cd", "#006400", "#228b22", "#2e8b57", "#20b2aa",
-  "#00ced1", "#4682b4", "#1e90ff", "#00bfff", "#87ceeb", "#7fffd4", "#adff2f", "#ffff00",
-  "#ffa500", "#ff6347", "#ff69b4", "#da70d6", "#ee82ee", "#dda0dd", "#d8bfd8", "#c71585",
+  "#000000", "#1a1a1a", "#333333", "#555555", "#808080", "#b3b3b3", "#e0e0e0", "#ffffff",
+  "#ffd6d6", "#ff6b6b", "#dc143c", "#8b0000", "#ff8c00", "#ffd700", "#adff2f", "#00c853",
+  "#b9f6ca", "#00bcd4", "#0288d1", "#1565c0", "#311b92", "#7b1fa2", "#c2185b", "#ff69b4",
+  "#e8eaf6", "#c5cae9", "#9fa8da", "#7986cb", "#3949ab", "#1a237e", "#fce4ec", "#f8bbd0",
+  "#e1f5fe", "#b3e5fc", "#81d4fa", "#29b6f6", "#e8f5e9", "#c8e6c9", "#a5d6a7", "#66bb6a",
 ];
 
 function validateCss(css: string): { ok: boolean; message: string } {
@@ -69,37 +69,56 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
     if (!normalized) setDraft(value || "#000000");
   }
 
+  const displayColor = normalizeHex(draft) ?? value ?? "#000000";
+
   return (
-    <div>
-      <div className="grid grid-cols-8 gap-1.5 mb-2">
+    <div className="space-y-3">
+      <div
+        className="w-full h-8 rounded-lg border border-border/50 shadow-inner"
+        style={{ background: displayColor }}
+      />
+      <div className="grid grid-cols-8 gap-1.5">
         {PALETTE.map((color) => (
           <button
             key={color}
-            onClick={() => onChange(color)}
-            className={`w-7 h-7 rounded-md border-2 transition-transform hover:scale-110 ${
-              value === color ? "border-primary scale-110" : "border-transparent"
-            }`}
-            style={{ backgroundColor: color }}
+            onClick={() => { onChange(color); setDraft(color); }}
+            className="w-7 h-7 rounded-lg transition-all hover:scale-110 focus:outline-none"
+            style={{
+              backgroundColor: color,
+              boxShadow: value === color
+                ? `0 0 0 2px white, 0 0 0 3.5px ${color}`
+                : color === "#ffffff" ? "inset 0 0 0 1px rgba(0,0,0,0.15)" : "none",
+            }}
             title={color}
           />
         ))}
       </div>
-      <div className="flex items-center gap-2 mt-2">
-        <input
-          type="color"
-          value={normalizeHex(draft) ?? (value || "#000000")}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-8 h-8 rounded cursor-pointer border border-border"
-        />
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => handleHexInput(e.target.value)}
-          onBlur={handleBlur}
-          placeholder="#000000"
-          spellCheck={false}
-          className="w-24 h-8 rounded-md border border-border bg-background px-2 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-primary"
-        />
+      <div className="flex items-center gap-2">
+        <label className="relative flex-shrink-0 cursor-pointer">
+          <div
+            className="w-9 h-9 rounded-lg border-2 border-border shadow-sm overflow-hidden"
+            style={{ backgroundColor: displayColor }}
+          />
+          <input
+            type="color"
+            value={displayColor}
+            onChange={(e) => { onChange(e.target.value); setDraft(e.target.value); }}
+            className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+          />
+        </label>
+        <div className="relative flex-1">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-mono select-none">#</span>
+          <input
+            type="text"
+            value={draft.replace(/^#/, "")}
+            onChange={(e) => handleHexInput("#" + e.target.value)}
+            onBlur={handleBlur}
+            placeholder="000000"
+            spellCheck={false}
+            maxLength={7}
+            className="w-full h-9 rounded-lg border border-border bg-background pl-6 pr-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
       </div>
     </div>
   );
@@ -107,21 +126,25 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
 
 function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
+  const safeValue = value || "#000000";
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <Label className="text-sm">{label}</Label>
-        <button
-          onClick={() => setOpen(!open)}
-          className="flex items-center gap-2 px-2 py-1 rounded-md border border-border hover:border-primary/50 transition-colors"
-        >
-          <span className="w-5 h-5 rounded-sm border border-border/50" style={{ backgroundColor: value || "#fff" }} />
-          <span className="text-xs font-mono text-muted-foreground">{value || "#000000"}</span>
-        </button>
-      </div>
+    <div>
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-border bg-card hover:border-primary/40 hover:bg-muted/30 transition-all group"
+      >
+        <span className="text-sm font-medium">{label}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-mono text-muted-foreground">{safeValue}</span>
+          <div
+            className="w-6 h-6 rounded-md border border-border/60 shadow-sm flex-shrink-0"
+            style={{ backgroundColor: safeValue }}
+          />
+        </div>
+      </button>
       {open && (
-        <div className="mt-2 p-3 rounded-lg border border-border bg-muted/30">
-          <ColorPicker value={value || "#000000"} onChange={(v) => { onChange(v); }} />
+        <div className="mt-2 p-4 rounded-xl border border-border bg-card shadow-sm">
+          <ColorPicker value={safeValue} onChange={(v) => { onChange(v); }} />
         </div>
       )}
     </div>
@@ -169,7 +192,7 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
     const ps = style.postStyle ?? {};
     return (
       <SubPageWrapper title="Post Style" onBack={() => setSubPage("main")}>
-        <div className="space-y-4">
+        <div className="space-y-3">
           <ColorRow label="Background Color" value={ps.bgColor} onChange={(v) => set("postStyle.bgColor", v)} />
           <ColorRow label="Text Color" value={ps.textColor} onChange={(v) => set("postStyle.textColor", v)} />
           <ColorRow label="Links Color" value={ps.linksColor} onChange={(v) => set("postStyle.linksColor", v)} />
@@ -181,18 +204,10 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
   if (subPage === "loadMore") {
     const lb = style.loadMoreButton ?? {};
     return (
-      <SubPageWrapper title="Load More Button" onBack={() => setSubPage("main")}>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <Label className="text-sm">Show Load More Button</Label>
-            <Switch checked={lb.enabled !== false} onCheckedChange={(v) => set("loadMoreButton.enabled", v)} />
-          </div>
-          {lb.enabled !== false && (
-            <>
-              <ColorRow label="Background Color" value={lb.bgColor} onChange={(v) => set("loadMoreButton.bgColor", v)} />
-              <ColorRow label="Text Color" value={lb.textColor} onChange={(v) => set("loadMoreButton.textColor", v)} />
-            </>
-          )}
+      <SubPageWrapper title="Load More Button Colors" onBack={() => setSubPage("main")}>
+        <div className="space-y-3">
+          <ColorRow label="Background Color" value={lb.bgColor} onChange={(v) => set("loadMoreButton.bgColor", v)} />
+          <ColorRow label="Text Color" value={lb.textColor} onChange={(v) => set("loadMoreButton.textColor", v)} />
         </div>
       </SubPageWrapper>
     );
@@ -202,7 +217,7 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
     const pop = style.popup ?? {};
     return (
       <SubPageWrapper title="Popup Colors" onBack={() => setSubPage("main")}>
-        <div className="space-y-4">
+        <div className="space-y-3">
           <ColorRow label="Background Color" value={pop.bgColor} onChange={(v) => set("popup.bgColor", v)} />
           <ColorRow label="Text Color" value={pop.textColor} onChange={(v) => set("popup.textColor", v)} />
         </div>
@@ -244,6 +259,8 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
     );
   }
 
+  const loadMoreEnabled = style.loadMoreButton?.enabled !== false;
+
   return (
     <div className="space-y-5">
       <PanelSection title="Color Scheme">
@@ -267,15 +284,35 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
           value={config?.header?.show === false ? "Header hidden" : "Name, username, stats"}
           onClick={() => setSubPage("profileInfo")}
         />
+        <PanelControlRow label="Follow Button">
+          <Switch
+            checked={config?.header?.showFollowButton !== false}
+            onCheckedChange={(v) => onChange("header.showFollowButton", v)}
+          />
+        </PanelControlRow>
+        <PanelControlRow label="Load More Button">
+          <Switch
+            checked={loadMoreEnabled}
+            onCheckedChange={(v) => set("loadMoreButton.enabled", v)}
+          />
+        </PanelControlRow>
+        <PanelControlRow label="Read More in Captions">
+          <Switch
+            checked={style.showReadMore !== false}
+            onCheckedChange={(v) => set("showReadMore", v)}
+          />
+        </PanelControlRow>
       </PanelSection>
 
       <PanelSection title="Fine-tune Colors">
         <PanelNavRow label="Post Style" value="Background, text, links" onClick={() => setSubPage("postStyle")} />
-        <PanelNavRow
-          label="Load More Button"
-          value={style.loadMoreButton?.enabled === false ? "Hidden" : "Button background and text"}
-          onClick={() => setSubPage("loadMore")}
-        />
+        {loadMoreEnabled && (
+          <PanelNavRow
+            label="Load More Button"
+            value="Button background and text"
+            onClick={() => setSubPage("loadMore")}
+          />
+        )}
         <PanelNavRow label="Popup" value="Popup background and text" onClick={() => setSubPage("popup")} />
         <PanelNavRow
           label="Custom CSS"
