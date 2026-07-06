@@ -212,7 +212,8 @@ export function WidgetPreview({
       title="Live widget preview"
       srcDoc={srcDoc}
       onLoad={handleLoad}
-      className="w-full h-[440px] border-0 bg-white"
+      className="w-full border-0 bg-white"
+      style={{ height: "max(440px, calc(100vh - 240px))" }}
     />
   );
 }

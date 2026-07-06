@@ -4,7 +4,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Check, AlertCircle } from "lucide-react";
+import { Check, AlertCircle, ChevronDown } from "lucide-react";
 import { PanelSection, PanelNavRow, PanelControlRow } from "@/components/ui/panel";
 
 interface StyleSectionProps {
@@ -74,15 +74,15 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
   return (
     <div className="space-y-3">
       <div
-        className="w-full h-8 rounded-lg border border-border/50 shadow-inner"
+        className="w-full h-7 rounded-lg border border-border/50 shadow-inner"
         style={{ background: displayColor }}
       />
-      <div className="grid grid-cols-8 gap-1.5">
+      <div className="grid grid-cols-8 gap-1">
         {PALETTE.map((color) => (
           <button
             key={color}
             onClick={() => { onChange(color); setDraft(color); }}
-            className="w-7 h-7 rounded-lg transition-all hover:scale-110 focus:outline-none"
+            className="w-6 h-6 rounded-md transition-all hover:scale-110 focus:outline-none"
             style={{
               backgroundColor: color,
               boxShadow: value === color
@@ -96,7 +96,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
       <div className="flex items-center gap-2">
         <label className="relative flex-shrink-0 cursor-pointer">
           <div
-            className="w-9 h-9 rounded-lg border-2 border-border shadow-sm overflow-hidden"
+            className="w-8 h-8 rounded-lg border-2 border-border shadow-sm overflow-hidden"
             style={{ backgroundColor: displayColor }}
           />
           <input
@@ -116,7 +116,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
             placeholder="000000"
             spellCheck={false}
             maxLength={7}
-            className="w-full h-9 rounded-lg border border-border bg-background pl-6 pr-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full h-8 rounded-lg border border-border bg-background pl-6 pr-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
       </div>
@@ -131,19 +131,20 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
     <div>
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-border bg-card hover:border-primary/40 hover:bg-muted/30 transition-all group"
+        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-border bg-card hover:border-primary/40 hover:bg-muted/30 transition-all"
       >
         <span className="text-sm font-medium">{label}</span>
         <div className="flex items-center gap-2">
           <span className="text-xs font-mono text-muted-foreground">{safeValue}</span>
           <div
-            className="w-6 h-6 rounded-md border border-border/60 shadow-sm flex-shrink-0"
+            className="w-5 h-5 rounded-md border border-border/60 shadow-sm flex-shrink-0"
             style={{ backgroundColor: safeValue }}
           />
+          <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
         </div>
       </button>
       {open && (
-        <div className="mt-2 p-4 rounded-xl border border-border bg-card shadow-sm">
+        <div className="mt-1.5 p-3 rounded-xl border border-border bg-card/50 shadow-sm">
           <ColorPicker value={safeValue} onChange={(v) => { onChange(v); }} />
         </div>
       )}
@@ -151,12 +152,174 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
   );
 }
 
+function CustomColorSection({ config, onChange }: StyleSectionProps) {
+  const style = config?.style ?? {};
+  const set = (path: string, value: any) => onChange(`style.${path}`, value);
+  const ps = style.postStyle ?? {};
+  const lb = style.loadMoreButton ?? {};
+  const pop = style.popup ?? {};
+  const [openGroup, setOpenGroup] = useState<"post" | "loadMore" | "popup" | null>("post");
+
+  return (
+    <div className="space-y-2">
+      {/* Post Style Colors */}
+      <div className="rounded-xl border border-border overflow-hidden">
+        <button
+          onClick={() => setOpenGroup(openGroup === "post" ? null : "post")}
+          className="w-full flex items-center justify-between px-3.5 py-2.5 bg-card hover:bg-muted/30 transition-colors"
+        >
+          <span className="text-sm font-semibold">Post Style</span>
+          <div className="flex items-center gap-1.5">
+            {[ps.bgColor, ps.textColor, ps.linksColor].filter(Boolean).map((c, i) => (
+              <div key={i} className="w-4 h-4 rounded border border-border/60" style={{ backgroundColor: c }} />
+            ))}
+            <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground ml-1 transition-transform ${openGroup === "post" ? "rotate-180" : ""}`} />
+          </div>
+        </button>
+        {openGroup === "post" && (
+          <div className="px-3 pb-3 pt-2 space-y-2 bg-muted/10 border-t border-border">
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: "Background", key: "bgColor", val: ps.bgColor },
+                { label: "Text", key: "textColor", val: ps.textColor },
+                { label: "Links", key: "linksColor", val: ps.linksColor },
+              ].map(({ label, key, val }) => (
+                <div key={key} className="space-y-1">
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{label}</p>
+                  <label className="relative block cursor-pointer group">
+                    <div
+                      className="w-full h-9 rounded-lg border-2 border-border group-hover:border-primary/50 transition-colors shadow-sm"
+                      style={{ backgroundColor: val || "#ffffff" }}
+                    />
+                    <input
+                      type="color"
+                      value={normalizeHex(val ?? "") ?? "#ffffff"}
+                      onChange={(e) => set(`postStyle.${key}`, e.target.value)}
+                      className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                    />
+                    <div className="mt-1 text-center text-[10px] font-mono text-muted-foreground">
+                      {(val || "#ffffff").toUpperCase()}
+                    </div>
+                  </label>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Fine-tune</p>
+              <ColorRow label="Background Color" value={ps.bgColor} onChange={(v) => set("postStyle.bgColor", v)} />
+              <ColorRow label="Text Color" value={ps.textColor} onChange={(v) => set("postStyle.textColor", v)} />
+              <ColorRow label="Links Color" value={ps.linksColor} onChange={(v) => set("postStyle.linksColor", v)} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Load More Button Colors */}
+      {style.loadMoreButton?.enabled !== false && (
+        <div className="rounded-xl border border-border overflow-hidden">
+          <button
+            onClick={() => setOpenGroup(openGroup === "loadMore" ? null : "loadMore")}
+            className="w-full flex items-center justify-between px-3.5 py-2.5 bg-card hover:bg-muted/30 transition-colors"
+          >
+            <span className="text-sm font-semibold">Load More Button</span>
+            <div className="flex items-center gap-1.5">
+              {[lb.bgColor, lb.textColor].filter(Boolean).map((c, i) => (
+                <div key={i} className="w-4 h-4 rounded border border-border/60" style={{ backgroundColor: c }} />
+              ))}
+              <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground ml-1 transition-transform ${openGroup === "loadMore" ? "rotate-180" : ""}`} />
+            </div>
+          </button>
+          {openGroup === "loadMore" && (
+            <div className="px-3 pb-3 pt-2 space-y-2 bg-muted/10 border-t border-border">
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { label: "Background", key: "bgColor", val: lb.bgColor },
+                  { label: "Text", key: "textColor", val: lb.textColor },
+                ].map(({ label, key, val }) => (
+                  <div key={key} className="space-y-1">
+                    <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{label}</p>
+                    <label className="relative block cursor-pointer group">
+                      <div
+                        className="w-full h-9 rounded-lg border-2 border-border group-hover:border-primary/50 transition-colors shadow-sm"
+                        style={{ backgroundColor: val || "#ffffff" }}
+                      />
+                      <input
+                        type="color"
+                        value={normalizeHex(val ?? "") ?? "#ffffff"}
+                        onChange={(e) => set(`loadMoreButton.${key}`, e.target.value)}
+                        className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                      />
+                      <div className="mt-1 text-center text-[10px] font-mono text-muted-foreground">
+                        {(val || "#ffffff").toUpperCase()}
+                      </div>
+                    </label>
+                  </div>
+                ))}
+              </div>
+              <ColorRow label="Background Color" value={lb.bgColor} onChange={(v) => set("loadMoreButton.bgColor", v)} />
+              <ColorRow label="Text Color" value={lb.textColor} onChange={(v) => set("loadMoreButton.textColor", v)} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Popup Colors */}
+      <div className="rounded-xl border border-border overflow-hidden">
+        <button
+          onClick={() => setOpenGroup(openGroup === "popup" ? null : "popup")}
+          className="w-full flex items-center justify-between px-3.5 py-2.5 bg-card hover:bg-muted/30 transition-colors"
+        >
+          <span className="text-sm font-semibold">Popup</span>
+          <div className="flex items-center gap-1.5">
+            {[pop.bgColor, pop.textColor].filter(Boolean).map((c, i) => (
+              <div key={i} className="w-4 h-4 rounded border border-border/60" style={{ backgroundColor: c }} />
+            ))}
+            <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground ml-1 transition-transform ${openGroup === "popup" ? "rotate-180" : ""}`} />
+          </div>
+        </button>
+        {openGroup === "popup" && (
+          <div className="px-3 pb-3 pt-2 space-y-2 bg-muted/10 border-t border-border">
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { label: "Background", key: "bgColor", val: pop.bgColor },
+                { label: "Text", key: "textColor", val: pop.textColor },
+              ].map(({ label, key, val }) => (
+                <div key={key} className="space-y-1">
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{label}</p>
+                  <label className="relative block cursor-pointer group">
+                    <div
+                      className="w-full h-9 rounded-lg border-2 border-border group-hover:border-primary/50 transition-colors shadow-sm"
+                      style={{ backgroundColor: val || "#ffffff" }}
+                    />
+                    <input
+                      type="color"
+                      value={normalizeHex(val ?? "") ?? "#ffffff"}
+                      onChange={(e) => set(`popup.${key}`, e.target.value)}
+                      className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                    />
+                    <div className="mt-1 text-center text-[10px] font-mono text-muted-foreground">
+                      {(val || "#ffffff").toUpperCase()}
+                    </div>
+                  </label>
+                </div>
+              ))}
+            </div>
+            <ColorRow label="Background Color" value={pop.bgColor} onChange={(v) => set("popup.bgColor", v)} />
+            <ColorRow label="Text Color" value={pop.textColor} onChange={(v) => set("popup.textColor", v)} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function StyleSection({ config, onChange }: StyleSectionProps) {
   const style = config?.style ?? {};
-  const [subPage, setSubPage] = useState<"main" | "profileInfo" | "postStyle" | "loadMore" | "popup" | "css">("main");
+  const [subPage, setSubPage] = useState<"main" | "profileInfo" | "css">("main");
   const [cssValidation, setCssValidation] = useState<{ ok: boolean; message: string } | null>(null);
 
   const set = (path: string, value: any) => onChange(`style.${path}`, value);
+  const isCustom = (style.colorScheme ?? "Default") === "Custom";
 
   if (subPage === "profileInfo") {
     const header = config?.header ?? {};
@@ -183,43 +346,6 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
               <Switch checked={header[key] !== false} onCheckedChange={(v) => onChange(`header.${key}`, v)} />
             </div>
           ))}
-        </div>
-      </SubPageWrapper>
-    );
-  }
-
-  if (subPage === "postStyle") {
-    const ps = style.postStyle ?? {};
-    return (
-      <SubPageWrapper title="Post Style" onBack={() => setSubPage("main")}>
-        <div className="space-y-3">
-          <ColorRow label="Background Color" value={ps.bgColor} onChange={(v) => set("postStyle.bgColor", v)} />
-          <ColorRow label="Text Color" value={ps.textColor} onChange={(v) => set("postStyle.textColor", v)} />
-          <ColorRow label="Links Color" value={ps.linksColor} onChange={(v) => set("postStyle.linksColor", v)} />
-        </div>
-      </SubPageWrapper>
-    );
-  }
-
-  if (subPage === "loadMore") {
-    const lb = style.loadMoreButton ?? {};
-    return (
-      <SubPageWrapper title="Load More Button Colors" onBack={() => setSubPage("main")}>
-        <div className="space-y-3">
-          <ColorRow label="Background Color" value={lb.bgColor} onChange={(v) => set("loadMoreButton.bgColor", v)} />
-          <ColorRow label="Text Color" value={lb.textColor} onChange={(v) => set("loadMoreButton.textColor", v)} />
-        </div>
-      </SubPageWrapper>
-    );
-  }
-
-  if (subPage === "popup") {
-    const pop = style.popup ?? {};
-    return (
-      <SubPageWrapper title="Popup Colors" onBack={() => setSubPage("main")}>
-        <div className="space-y-3">
-          <ColorRow label="Background Color" value={pop.bgColor} onChange={(v) => set("popup.bgColor", v)} />
-          <ColorRow label="Text Color" value={pop.textColor} onChange={(v) => set("popup.textColor", v)} />
         </div>
       </SubPageWrapper>
     );
@@ -264,7 +390,7 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
   return (
     <div className="space-y-5">
       <PanelSection title="Color Scheme">
-        <div className="px-4 py-3">
+        <div className="px-4 py-3 space-y-3">
           <Select value={style.colorScheme ?? "Default"} onValueChange={(v) => set("colorScheme", v)}>
             <SelectTrigger className="h-9">
               <SelectValue />
@@ -275,6 +401,18 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
               ))}
             </SelectContent>
           </Select>
+
+          {/* Inline custom colour editors — visible only when Custom is selected */}
+          {isCustom && (
+            <div className="pt-1 space-y-2">
+              <div className="flex items-center gap-2 pb-1">
+                <div className="h-px flex-1 bg-border" />
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Custom colours</span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
+              <CustomColorSection config={config} onChange={onChange} />
+            </div>
+          )}
         </div>
       </PanelSection>
 
@@ -304,16 +442,24 @@ export function StyleSection({ config, onChange }: StyleSectionProps) {
         </PanelControlRow>
       </PanelSection>
 
-      <PanelSection title="Fine-tune Colors">
-        <PanelNavRow label="Post Style" value="Background, text, links" onClick={() => setSubPage("postStyle")} />
-        {loadMoreEnabled && (
-          <PanelNavRow
-            label="Load More Button"
-            value="Button background and text"
-            onClick={() => setSubPage("loadMore")}
-          />
-        )}
-        <PanelNavRow label="Popup" value="Popup background and text" onClick={() => setSubPage("popup")} />
+      {/* Fine-tune colors for non-custom schemes too */}
+      {!isCustom && (
+        <PanelSection title="Fine-tune Colors">
+          <PanelNavRow label="Post Style" value="Background, text, links" onClick={() => {
+            set("colorScheme", "Custom");
+          }} />
+          {loadMoreEnabled && (
+            <PanelNavRow
+              label="Load More Button"
+              value="Button background and text"
+              onClick={() => set("colorScheme", "Custom")}
+            />
+          )}
+          <PanelNavRow label="Popup" value="Popup background and text" onClick={() => set("colorScheme", "Custom")} />
+        </PanelSection>
+      )}
+
+      <PanelSection title="Advanced">
         <PanelNavRow
           label="Custom CSS"
           value={style.customCss ? "Custom styles applied" : "None"}
