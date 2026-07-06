@@ -109,13 +109,7 @@ export function EditorShell({
           </div>
           <div className="preview-content">
             <div className="preview-window">
-              <div className="preview-title">
-                <span className="dot-red"></span>
-                <span className="dot-yellow"></span>
-                <span className="dot-green"></span>
-                <span>Live widget preview</span>
-              </div>
-              <div className="preview-body">{preview}</div>
+              {preview}
             </div>
             <div className="embed-box">
               <div className="embed-head">
