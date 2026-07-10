@@ -12,6 +12,7 @@ import {
   getGetWidgetAccountQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,7 @@ import { Trash2, Plus, Hash, User, ExternalLink, ChevronUp, ChevronDown, GripVer
 export function SourcesSection({ onSourceAdded }: { onSourceAdded?: (username: string) => void } = {}) {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
+  const { toast } = useToast();
   const { data: widget } = useGetWidget(id!, { query: { enabled: !!id, queryKey: getGetWidgetQueryKey(id!) } });
   const { data: account } = useGetWidgetAccount(id!, { query: { enabled: !!id, queryKey: getGetWidgetAccountQueryKey(id!) } });
   const { data: sources = [] } = useListSources(id!, { query: { enabled: !!id, queryKey: getListSourcesQueryKey(id!) } });
@@ -36,7 +38,22 @@ export function SourcesSection({ onSourceAdded }: { onSourceAdded?: (username: s
 
   const handleAdd = () => {
     if (!sourceValue.trim()) return;
-    const cleanValue = sourceValue.trim().replace(/^[@#]/, "");
+
+    let cleanValue = sourceValue.trim().replace(/^[@#]/, "");
+    // Accept a pasted profile URL (e.g. https://instagram.com/name/) by
+    // extracting just the handle.
+    const urlMatch = cleanValue.match(/instagram\.com\/([^/?#]+)/i);
+    if (urlMatch) cleanValue = urlMatch[1];
+
+    if (sourceType === "account" && /\s/.test(cleanValue)) {
+      toast({
+        variant: "destructive",
+        title: "Invalid username",
+        description: "Instagram usernames can't contain spaces. Enter the exact @handle, not the account's display name.",
+      });
+      return;
+    }
+
     addSource.mutate(
       { id: id!, data: { type: sourceType, value: cleanValue } },
       {
@@ -48,6 +65,17 @@ export function SourcesSection({ onSourceAdded }: { onSourceAdded?: (username: s
             setFetchingUsername(cleanValue);
             onSourceAdded?.(cleanValue);
           }
+        },
+        onError: (error: unknown) => {
+          const message =
+            error && typeof error === "object" && "message" in error && typeof (error as { message?: unknown }).message === "string"
+              ? (error as { message: string }).message
+              : "Could not add this source. Please try again.";
+          toast({
+            variant: "destructive",
+            title: "Couldn't add source",
+            description: message,
+          });
         },
       }
     );
