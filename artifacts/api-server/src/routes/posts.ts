@@ -16,7 +16,7 @@ const GRAPH_VERSION = "v21.0";
 // Posts are refreshed from Instagram at most once per STALE_MS. On a total
 // upstream failure we don't burn the whole window — we rewind updatedAt so the
 // next read retries after ~RETRY_BACKOFF_MS instead.
-const STALE_MS = 3 * 60 * 60 * 1000;
+const STALE_MS = 24 * 60 * 60 * 1000; // 24 hours — one Apify run per day per feed
 const RETRY_BACKOFF_MS = 5 * 60 * 1000;
 
 // Apify Instagram scraper — fetches public posts by username without OAuth.
@@ -532,7 +532,7 @@ async function refreshPostsIfNeeded(
 // Stale-while-revalidate: if the cache has any posts, serve them immediately
 // and refresh in the background. On the very first load (empty cache) we block
 // so the visitor sees posts straight away (the Apify run typically takes 15-30s).
-async function refreshByScrapingIfNeeded(widgetId: string): Promise<void> {
+export async function refreshByScrapingIfNeeded(widgetId: string): Promise<void> {
   if (!APIFY_TOKEN) return;
 
   const sources = await db
