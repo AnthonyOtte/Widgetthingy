@@ -631,6 +631,13 @@ export async function refreshByScrapingIfNeeded(widgetId: string): Promise<void>
         }
       }
 
+      // Only replace cached posts when we actually have new ones. If the scrape
+      // succeeded but returned zero usable posts (all missing media), preserve
+      // the existing cache so the feed never goes blank due to a flaky run.
+      if (unique.length === 0) {
+        return;
+      }
+
       // Replace cache atomically: clear old posts, insert new ones.
       await db
         .delete(instagramPostsTable)
