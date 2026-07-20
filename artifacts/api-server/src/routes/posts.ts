@@ -265,7 +265,7 @@ router.get("/widgets/:id/posts", async (req, res) => {
 // A fetch result distinguishes a successful call (even with zero posts) from a
 // failure, so we never confuse "this source legitimately has no media" with
 // "the API call errored". Only failures should preserve a stale cache.
-type FetchResult = { ok: boolean; posts: RawPost[] };
+type FetchResult = { ok: boolean; posts: RawPost[]; quotaExceeded?: boolean };
 
 const FAIL: FetchResult = { ok: false, posts: [] };
 
@@ -342,7 +342,26 @@ async function fetchByUsernameApify(username: string): Promise<FetchResult> {
 
     if (!res.ok) return FAIL;
 
-    const items = (await res.json()) as ApifyItem[];
+    const body = await res.json();
+
+    // Apify returns a 200 with an error envelope when the account's monthly
+    // usage hard limit is exceeded. Detect this and treat it as a quota
+    // failure so callers can back off for the rest of the day instead of
+    // hammering the API on every request.
+    if (
+      body &&
+      typeof body === "object" &&
+      !Array.isArray(body) &&
+      (body as Record<string, unknown>).error
+    ) {
+      const err = (body as { error: { type?: string; message?: string } }).error;
+      if (err.type === "platform-feature-disabled" || err.message?.toLowerCase().includes("limit")) {
+        return { ...FAIL, quotaExceeded: true };
+      }
+      return FAIL;
+    }
+
+    const items = body as ApifyItem[];
     if (!Array.isArray(items)) return FAIL;
 
     const posts: RawPost[] = items
@@ -585,12 +604,16 @@ export async function refreshByScrapingIfNeeded(widgetId: string): Promise<void>
       }
 
       const anySuccess = results.some((r) => r.ok);
+      const quotaExceeded = results.some((r) => r.quotaExceeded);
 
       if (!anySuccess) {
-        // Back off: schedule a retry after RETRY_BACKOFF_MS instead of STALE_MS.
+        // If Apify's monthly quota is exceeded, back off for the full STALE_MS
+        // window (24h) so we don't waste quota-less runs on every request.
+        // For other failures, use the shorter RETRY_BACKOFF_MS.
+        const backoffMs = quotaExceeded ? STALE_MS : RETRY_BACKOFF_MS;
         await db
           .update(instagramScrapeStateTable)
-          .set({ refreshedAt: new Date(Date.now() - (STALE_MS - RETRY_BACKOFF_MS)) })
+          .set({ refreshedAt: new Date(Date.now() - (STALE_MS - backoffMs)) })
           .where(eq(instagramScrapeStateTable.widgetId, widgetId));
         return;
       }
