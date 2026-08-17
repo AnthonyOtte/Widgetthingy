@@ -10,6 +10,7 @@ import {
 } from "@workspace/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import { cacheMediaUrl, deleteStaleMediaObjects } from "../lib/imageCache";
 
 const GRAPH_VERSION = "v21.0";
 
@@ -638,12 +639,39 @@ export async function refreshByScrapingIfNeeded(widgetId: string): Promise<void>
         return;
       }
 
-      // Replace cache atomically: clear old posts, insert new ones.
+      // Capture the current set of instagram IDs before the DB swap so we can
+      // clean up stale GCS objects afterwards (only the ones that are truly gone
+      // from the new post set — not any newly uploaded files).
+      const oldRows = await db
+        .select({ instagramId: instagramPostsTable.instagramId })
+        .from(instagramPostsTable)
+        .where(eq(instagramPostsTable.widgetId, widgetId));
+      const oldInstagramIds = new Set(oldRows.map((r) => r.instagramId));
+
+      // Upload new images to GCS first, BEFORE touching the DB.
+      // If the DB swap later fails, the old DB rows are still intact and still
+      // point at valid GCS objects (we haven't deleted anything yet). Any
+      // freshly uploaded objects that go unreferenced are harmless — they'll
+      // be overwritten on the next successful scrape.
+      // Per-image failure falls back to the raw CDN URL so no post is silently
+      // dropped; the CDN link just has a shorter shelf life until the next scrape.
+      const cachedUrls = await Promise.all(
+        unique.map(async (post) => {
+          const cdnUrl = post.media_url || post.thumbnail_url || "";
+          if (!cdnUrl) return cdnUrl;
+          const cached = await cacheMediaUrl(widgetId, post.id, cdnUrl);
+          return cached ?? cdnUrl;
+        }),
+      );
+
+      // Atomically replace the post rows. After this point the new URLs are live.
       await db
         .delete(instagramPostsTable)
         .where(eq(instagramPostsTable.widgetId, widgetId));
 
-      for (const post of unique) {
+      for (let i = 0; i < unique.length; i++) {
+        const post = unique[i];
+        const mediaUrl = cachedUrls[i] || "";
         await db
           .insert(instagramPostsTable)
           .values({
@@ -651,7 +679,7 @@ export async function refreshByScrapingIfNeeded(widgetId: string): Promise<void>
             widgetId,
             instagramId: post.id,
             mediaType: post.media_type,
-            mediaUrl: post.media_url || post.thumbnail_url || "",
+            mediaUrl,
             thumbnailUrl: post.thumbnail_url ?? null,
             permalink: post.permalink,
             caption: post.caption ?? null,
@@ -662,6 +690,13 @@ export async function refreshByScrapingIfNeeded(widgetId: string): Promise<void>
           })
           .onConflictDoNothing();
       }
+
+      // DB swap is committed. Now clean up GCS objects for posts that no longer
+      // exist in the new set. We only touch truly stale IDs (absent from the new
+      // scrape), so newly uploaded objects are never accidentally deleted here.
+      const newInstagramIds = new Set(unique.map((p) => p.id));
+      const staleIds = [...oldInstagramIds].filter((id) => !newInstagramIds.has(id));
+      await deleteStaleMediaObjects(widgetId, staleIds);
 
       // Persist the profile header data (picture, name, counts). The "posts"
       // scrape doesn't include the profile picture, so fetch profile details

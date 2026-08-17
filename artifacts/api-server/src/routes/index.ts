@@ -13,6 +13,7 @@ import userAuthRouter from "./user-auth";
 import { oauthCallbackRouter, oauthStartRouter } from "./auth";
 import widgetBundleRouter from "./widget-bundle";
 import imageProxyRouter from "./image-proxy";
+import storageRouter from "./storage";
 import { requireUser } from "../middleware/requireUser";
 
 const router: IRouter = Router();
@@ -61,7 +62,13 @@ const adminCors = cors({
 
 // req.path inside this router is mount-relative (the "/api" prefix is stripped).
 function isPublicPath(p: string): boolean {
-  return p === "/widget.js" || p === "/healthz" || p === "/image" || /\/feed$/.test(p);
+  return (
+    p === "/widget.js" ||
+    p === "/healthz" ||
+    p === "/image" ||
+    /\/feed$/.test(p) ||
+    p.startsWith("/storage/objects/")
+  );
 }
 
 // Choose the CORS policy per request by path: public endpoints stay open to all
@@ -93,6 +100,7 @@ router.use(healthRouter); // GET /healthz
 router.use(feedRouter); // GET /widgets/:id/feed (public embed data)
 router.use(widgetBundleRouter); // GET /widget.js (public embed script)
 router.use(imageProxyRouter); // GET /image?u= (public CDN media proxy)
+router.use(storageRouter); // GET /storage/objects/* (cached media serving)
 router.use(adminAuthRouter); // POST /auth/login, POST /auth/logout, GET /auth/session
 router.use("/auth/user", userAuthRouter); // end-user auth: register/login/logout/me/magic-link
 router.use(oauthCallbackRouter); // GET /auth/instagram/callback (protected by signed state)
